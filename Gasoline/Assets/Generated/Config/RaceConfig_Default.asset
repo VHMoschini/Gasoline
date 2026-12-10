@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d070a571907c4b4daf3addebd032f7c, type: 3}
+  m_Name: RaceConfig_Default
+  m_EditorClassIdentifier: Assembly-CSharp::Gasoline.Core.RaceConfig
+  laps: 3
+  countdownSeconds: 3
+  introSeconds: 0
+  gridSize: 6
+  humanSlots: 1
+  difficulty: 1
+  easyProfile: {fileID: 11400000, guid: d915aba7b83807d459b628fcaf6fdfea, type: 2}
+  normalProfile: {fileID: 11400000, guid: 73d5ca13c68decd44a1f0a816b3e6e3a, type: 2}
+  hardProfile: {fileID: 11400000, guid: a67ffc49d1548c848b757afcc5d6e72d, type: 2}
+  insaneProfile: {fileID: 11400000, guid: 26f023b9c29b7324ab3f42acf5b5c32b, type: 2}
+  vehicleCatalog: {fileID: 11400000, guid: f8c7ea22be759b4489967b4ee857cfaf, type: 2}
+  autoRespawn: 1
+  stuckSeconds: 4
+  endRaceWhenPlayerFinishes: 1
+  resultsDelay: 1.5

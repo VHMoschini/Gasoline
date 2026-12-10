@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70ccf09acda9c2f4f91dc6e17608221a, type: 3}
+  m_Name: TrackCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Gasoline.Core.TrackCatalog
+  tracks:
+  - trackId: downtown
+    displayName: Circuito Centro
+    sceneName: GS_Map_01_Downtown
+    description: "Anel urbano com viaduto elevado. Na volta 2 o tra\xE7ado muda para
+      sempre."
+    preview: {fileID: 0}
+    signatureEvent: O Colosso derruba o viaduto
+    recommendedLaps: 3
+    unlocked: 1
+  - trackId: harbor
+    displayName: Doca Sul
+    sceneName: GS_Map_02_Harbor
+    description: "Porto industrial, corredor de cont\xEAineres e chicane. A carga
+      do guindaste muda o caminho."
+    preview: {fileID: 0}
+    signatureEvent: O guindaste derruba a carga na pista
+    recommendedLaps: 3
+    unlocked: 1
+  - trackId: overpass
+    displayName: Rodovia Industrial
+    sceneName: GS_Map_03_Overpass
+    description: "Circuito r\xE1pido com salto. Explos\xE3o na volta 2 e tempestade
+      na \xFAltima volta."
+    preview: {fileID: 0}
+    signatureEvent: "Caminh\xE3o-tanque explode e cai a tempestade"
+    recommendedLaps: 3
+    unlocked: 1

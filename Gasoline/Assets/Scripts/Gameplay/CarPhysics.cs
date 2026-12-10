@@ -1,10 +1,39 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Gasoline.Core;
 
 
 public class CarPhysics : MonoBehaviour
 {
+    [Header("Entrada modular")]
+    [Tooltip("Componente que implementa IVehicleInputProvider (jogador local, IA ou rede). " +
+             "Vazio = usa o InputManager legado (teclado + joystick virtual).")]
+    public MonoBehaviour inputProvider;
+
+    private IVehicleInputProvider _input;
+    private IVehicleInputProvider Input_
+    {
+        get
+        {
+            IVehicleInputProvider candidate = inputProvider as IVehicleInputProvider;
+            if (candidate != null) return candidate;
+
+            if (_input == null)
+                _input = new LegacyInputBridge();
+
+            return _input;
+        }
+    }
+
+    /// <summary>Fallback: lê direto do InputManager, preservando o comportamento antigo.</summary>
+    private class LegacyInputBridge : IVehicleInputProvider
+    {
+        public float Horizontal { get { return InputManager.Instance != null ? InputManager.Instance.GetHorizontal() : 0f; } }
+        public float Vertical { get { return InputManager.Instance != null ? InputManager.Instance.GetVertical() : 0f; } }
+        public float Handbrake { get { return InputManager.Instance != null ? InputManager.Instance.GetJump() : 0f; } }
+    }
+
     public enum groundCheck { rayCast, sphereCaste };
     public enum MovementMode { Velocity, AngularVelocity };
     public MovementMode movementMode;
@@ -41,7 +70,16 @@ public class CarPhysics : MonoBehaviour
     public float skidWidth;
 
 
-    private float radius, horizontalInput, verticalInput;
+    private float radius, horizontalInput, verticalInput, handbrakeInput;
+
+    [Header("Modificadores de pista (boost pads, óleo, grama)")]
+    [Tooltip("1 = normal. Boost pads sobem isso temporariamente.")]
+    public float speedBoostMultiplier = 1f;
+    [Tooltip("1 = normal. Óleo/grama reduzem a aderência.")]
+    public float gripMultiplier = 1f;
+
+    /// <summary>Velocidade máxima já com os modificadores de pista aplicados.</summary>
+    public float EffectiveMaxSpeed { get { return MaxSpeed * Mathf.Max(0.1f, speedBoostMultiplier); } }
     private Vector3 origin;
     public bool canMove = false;
     
@@ -64,15 +102,24 @@ public class CarPhysics : MonoBehaviour
 
         if (canMove)
         {
-            // Usa InputManager para suportar tanto PC quanto Mobile
-            horizontalInput = InputManager.Instance.GetHorizontal();
-            verticalInput = InputManager.Instance.GetVertical();
-            
+            // A entrada vem do provider (jogador local, IA ou rede).
+            IVehicleInputProvider source = Input_;
+            horizontalInput = source.Horizontal;
+            verticalInput = source.Vertical;
+            handbrakeInput = source.Handbrake;
+
             // Log apenas quando há input
             if (showDebugLogs && (Mathf.Abs(horizontalInput) > 0.01f || Mathf.Abs(verticalInput) > 0.01f))
             {
                 Debug.Log($"[CarPhysics] Input recebido - Horizontal: {horizontalInput:F2}, Vertical: {verticalInput:F2}");
             }
+        }
+        else
+        {
+            // Sem controle (contagem regressiva, fim de corrida, cutscene): zera a entrada.
+            horizontalInput = 0f;
+            verticalInput = 0f;
+            handbrakeInput = 0f;
         }
         Visuals();
         AudioManager();
@@ -133,7 +180,8 @@ public class CarPhysics : MonoBehaviour
         if (Mathf.Abs(carVelocity.x) > 0)
         {
 
-            frictionMaterial.dynamicFriction = frictionCurve.Evaluate(Mathf.Abs(carVelocity.x / 100));
+            frictionMaterial.dynamicFriction =
+                frictionCurve.Evaluate(Mathf.Abs(carVelocity.x / 100)) * Mathf.Max(0.05f, gripMultiplier);
         }
 
 
@@ -152,7 +200,7 @@ public class CarPhysics : MonoBehaviour
             }
 
 
-            if (InputManager.Instance.GetJump() > 0.1f)
+            if (handbrakeInput > 0.1f)
             {
                 rb.constraints = RigidbodyConstraints.FreezeRotationX;
             }
@@ -167,14 +215,14 @@ public class CarPhysics : MonoBehaviour
             {
                 if (Mathf.Abs(verticalInput) > 0.1f)
                 {
-                    rb.angularVelocity = Vector3.Lerp(rb.angularVelocity, carBody.transform.right * verticalInput * MaxSpeed / radius, accelaration * Time.deltaTime);
+                    rb.angularVelocity = Vector3.Lerp(rb.angularVelocity, carBody.transform.right * verticalInput * EffectiveMaxSpeed / radius, accelaration * Time.deltaTime);
                 }
             }
             else if (movementMode == MovementMode.Velocity)
             {
-                if (Mathf.Abs(verticalInput) > 0.1f && InputManager.Instance.GetJump() < 0.1f)
+                if (Mathf.Abs(verticalInput) > 0.1f && handbrakeInput < 0.1f)
                 {
-                    rb.linearVelocity = Vector3.Lerp(rb.linearVelocity, carBody.transform.forward * verticalInput * MaxSpeed, accelaration / 10 * Time.deltaTime);
+                    rb.linearVelocity = Vector3.Lerp(rb.linearVelocity, carBody.transform.forward * verticalInput * EffectiveMaxSpeed, accelaration / 10 * Time.deltaTime);
                 }
             }
 

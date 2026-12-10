@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1161485b3bbeb8d48b5bde649ac24692, type: 3}
+  m_Name: AI_Insane
+  m_EditorClassIdentifier: Assembly-CSharp::Gasoline.AI.AIDriverProfile
+  profileName: Insano
+  lookAhead: 10
+  lookAheadSpeedFactor: 0.35
+  preferredLine: 0
+  speedMultiplier: 1.08
+  cornerConfidence: 1.3
+  mistakeChance: 0.01
+  mistakeDuration: 0.5
+  steerNoise: 0.05
+  rubberBanding: 1
+  catchUpBoost: 0.05
+  leadHandicap: 0.03
+  avoidDistance: 12
+  avoidStrength: 0.6
+  driftAngle: 45

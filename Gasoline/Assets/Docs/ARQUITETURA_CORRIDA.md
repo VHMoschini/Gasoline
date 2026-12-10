@@ -1,0 +1,515 @@
+# Gasoline — Arquitetura modular de corrida
+
+Sistema para sustentar mapas jogáveis, mais jogadores, IA melhor e eventos
+grandiosos no estilo *Jogador Nº 1*.
+
+- Runtime: `Assets/Scripts/Race/`
+- Geração de mapas (Editor): `Assets/Editor/MapGen/`
+- Assets de configuração gerados: `Assets/Generated/Config/`
+- Malhas e materiais gerados: `Assets/Generated/Maps/`
+
+O código antigo (`CarPhysics`, `InputManager`, `SceneLoader`, garagem, menu)
+continua funcionando — as cenas `Map`, `MapOnline` e `GS_Level_00` não foram tocadas.
+
+---
+
+## Começando
+
+As três cenas **já estão geradas** em `Assets/Scenes/`. Ao abrir o Unity:
+
+1. Deixe o Unity importar os scripts novos (olhe o Console).
+2. Menu **Gasoline > Mapas > Preparar projeto (layers + configs + build settings)** —
+   um clique, cria as layers `Drivable`/`Vehicle` e registra as três cenas no Build
+   Settings. (Isso não pôde ser feito de fora porque o Unity estava aberto e é ele
+   quem manda nos arquivos de ProjectSettings.)
+3. Abra `Assets/Scenes/GS_Map_01_Downtown.unity` e dê **Play**.
+
+Para regerar uma pista depois de mexer no blueprint:
+**Gasoline > Mapas > Gerar os 3 mapas** (ou um item por mapa).
+
+| Cena | Pista | Evento grandioso |
+|---|---|---|
+| `GS_Map_01_Downtown` | Circuito Centro | **O Colosso** derruba o viaduto na volta 2 e o traçado muda |
+| `GS_Map_02_Harbor` | Doca Sul | Guindaste derruba a carga, corredor bloqueia, atalho abre |
+| `GS_Map_03_Overpass` | Rodovia Industrial | Caminhão-tanque explode; **tempestade** na última volta |
+
+---
+
+## 1. Princípio central: o carro não sabe quem o dirige
+
+`CarPhysics` ganhou um campo `inputProvider` que aceita qualquer componente que
+implemente `IVehicleInputProvider` (`Horizontal`, `Vertical`, `Handbrake`):
+
+| Provider | Quem usa | Arquivo |
+|---|---|---|
+| `LocalPlayerInputProvider` | jogador local (teclado + joystick virtual) | `Core/IVehicleInputProvider.cs` |
+| `ScriptedInputProvider` | IA e, no futuro, players de rede | `Core/IVehicleInputProvider.cs` |
+| `LegacyInputBridge` (interno) | fallback automático: cenas antigas não mudam nada | `Gameplay/CarPhysics.cs` |
+
+**Trocar IA por humano (ou por um player remoto) é trocar o provider.** Nada no
+resto do sistema muda — é o que destrava o multiplayer depois.
+
+Outras mudanças no `CarPhysics` (todas retrocompatíveis):
+
+- `speedBoostMultiplier` — usado por `BoostPad`
+- `gripMultiplier` — usado por `SurfaceZone` (óleo, grama) e pela fase de tempestade
+- `EffectiveMaxSpeed` — velocidade máxima já com os modificadores
+- input zerado quando `canMove == false` (antes o carro guardava o último input durante a contagem regressiva)
+
+---
+
+## 2. Três máquinas de estado, um único motor
+
+`Core/StateMachine.cs` é genérico: `StateMachine<TContext>`, `IState<TContext>`,
+`DelegateState<TContext>`. Os três usos:
+
+### a) Ciclo da corrida — `Core/RaceDirector.cs`
+`Loading → Intro → Countdown → Racing → Finished → Results`
+
+Dono do registro de participantes, voltas, posições, respawn por queda/travamento e
+resultados. Publica tudo em `RaceSignals`.
+
+### b) Estados do mapa — `MapFlow/MapStateMachine.cs`
+O **roteiro do espetáculo**, e é dado, não código. Cada `MapPhaseDefinition` tem:
+
+- `enterActions` / `exitActions` — listas de `TrackAction`
+- `activateOnEnter` / `deactivateOnEnter` — objetos
+- `gripMultiplier` — condição da pista naquela fase
+- `transitions` — `Immediate`, `LapCompleted`, `RaceTime`, `TimeInPhase`, `TrackEvent`, `RaceEnded`
+
+Roteiros gerados: Centro e Doca usam `Clean → Chaos → Aftermath`; a Rodovia usa
+`Clean → Explosion → Aftermath → Storm`.
+
+### c) Cérebro da IA — `AI/AIDriver.cs`
+Estados: `Waiting`, `Racing`, `Avoiding`, `Recovering`.
+Para IA mais inteligente, registre estados novos (`Overtaking`, `Blocking`,
+`UsingItem`) — a condução atual não precisa ser reescrita.
+
+A IA já faz: mira com look-ahead proporcional à velocidade, frenagem pela curvatura
+pré-calculada do traçado, drift com freio de mão em curva fechada, desvio por
+`SphereCast`, recuperação em ré quando trava, erros humanos aleatórios e
+**rubber banding**. Tudo configurável por `AIDriverProfile`.
+
+---
+
+## 3. Comunicação: `Core/RaceSignals.cs`
+
+Barramento estático de eventos. HUD, IA, eventos de mapa, áudio e rede escutam sem
+conhecer o `RaceDirector`.
+
+`PhaseChanged`, `CountdownTick`, `RaceStarted`, `RaceEnded`,
+`ParticipantRegistered/Unregistered`, `LapCompleted`, `CheckpointPassed`,
+`ParticipantFinished`, `ParticipantRespawned`, `MapPhaseChanged`, `TrackEventFired`,
+`CameraShakeRequested`, `RouteStateChanged`.
+
+Reseta sozinho a cada carga de cena (`RuntimeInitializeOnLoadMethod`), então não
+sobra handler órfão com domain reload desligado.
+
+---
+
+## 4. O mapa como dado — `Track/TrackDefinition.cs`
+
+- `nodes` — traçado ideal (loop fechado) de `TrackNode` (posição, direção, largura, distância, curvatura)
+- `branches` — `TrackBranch`: rotas alternativas com `routeId`, `entryNode`, `exitNode`, `openAtStart`
+- `checkpoints` — validação de volta e pontos de respawn
+- `gridSlots` — grid de largada
+- `killPlaneY` — abaixo disso o carro volta ao último checkpoint
+
+**A peça-chave dos eventos:** `SetRouteOpen(routeId, bool)` recalcula o caminho ativo
+substituindo o trecho principal pelo desvio. IA, posições e checkpoints se
+reorganizam sozinhos. É assim que "a ponte caiu, todo mundo pelo desvio" funciona
+sem gambiarra.
+
+Checkpoints seguem rotas por convenção de id: `"viaduto_desvio"` fica ativo quando a
+rota abre; `"viaduto_desvio_main"` fica ativo enquanto ela está fechada.
+
+A validação de volta é tolerante de propósito: fechar a volta exige ter passado por
+60% dos checkpoints habilitados, então trocar de rota no meio da corrida não
+invalida ninguém.
+
+---
+
+## 5. Eventos grandiosos: gatilho + ação
+
+**Quando** acontece e **o que** acontece são peças separadas, então o espetáculo pode
+ser remontado pelo Inspector.
+
+### Gatilho — `Events/TrackEventTrigger.cs`
+Modos: `OnLap`, `OnRaceTime`, `OnZoneEnter`, `OnMapPhase`, `Manual`.
+
+### Ações — `Events/*Action.cs`
+Herdam de `TrackAction`, com `delay` e `repeatable`.
+
+| Ação | O que faz |
+|---|---|
+| `GiantRampageAction` | **O Colosso**: gigante caminha por waypoints, treme o chão a cada passo e dispara as `impactActions` no ponto de impacto. O prefab do gigante é campo — troque por qualquer modelo. |
+| `CollapseStructureAction` | Solta pedaços como rigidbodies, **desliga o colisor da pista** (o buraco é real), revela escombros, poeira, som, tremor. |
+| `ToggleRouteAction` | Abre/fecha rota no `TrackDefinition` + liga/desliga barreiras físicas. |
+| `SpawnHazardAction` | Despeja contêineres/barris/escombros em sequência. |
+| `MoveObjectAction` | Lança de guindaste despencando, pórtico caindo, portão fechando. |
+| `WeatherAction` | Chuva, luz, névoa e aderência global. |
+| `AnnounceAction` | Aviso no HUD + voz. |
+| `ActivateObjectsAction` | Liga/desliga objetos. |
+| `PlayTimelineAction` | Dispara uma Timeline (cutscene coreografada). |
+
+Para criar um evento novo: herde `TrackAction` e implemente `Execute()`. Ele aparece
+sozinho na lista de qualquer gatilho e de qualquer fase de mapa.
+
+---
+
+## 6. Grid e multiplayer — `Spawn/RaceSpawner.cs`
+
+É o **único** lugar que distingue jogador de IA:
+
+- lê `gridSize` / `humanSlots` do `RaceConfig` (ou os overrides de `RaceSession`)
+- instancia do `VehicleCatalog`
+- carro do jogador: `LocalPlayerInputProvider`
+- carros de IA: `ScriptedInputProvider` + `AIDriver`, e **desliga a câmera Cinemachine que vem no prefab** (detecção por nome de tipo, sem dependência de compilação)
+- reserva os slots humanos extras (`humanSlots > 1`) sem spawnar nada — gancho para rede
+
+Para multiplayer: aumente `humanSlots` e plugue um provider de rede nos slots
+reservados. `RaceDirector`, voltas, posições e HUD não mudam.
+
+---
+
+## 7. Assets de configuração
+
+Gerados em `Assets/Generated/Config/` (idempotente — ajustes à mão são preservados):
+
+| Asset | Para quê | Menu de criação manual |
+|---|---|---|
+| `RaceConfig_Default` | voltas, contagem, grid, dificuldade, regras de respawn | `Create > Gasoline > Race Config` |
+| `AI_Easy/Normal/Hard/Insane` | personalidade e dificuldade dos pilotos | `Create > Gasoline > AI Driver Profile` |
+| `VehicleCatalog` | carros jogáveis e de IA, cores, nomes | `Create > Gasoline > Vehicle Catalog` |
+| `TrackCatalog` | lista de mapas do jogo | `Create > Gasoline > Track Catalog` |
+
+Adicionar um carro ou um mapa é adicionar uma linha num asset.
+
+---
+
+## 8. Ligação com menu/garagem
+
+`Core/RaceSession.cs` (estático, atravessa cenas) guarda pista escolhida,
+dificuldade, voltas e tamanho do grid.
+
+Para ligar a seleção de pista na Garagem:
+
+1. Num botão, adicione `UI/TrackSelectButton`.
+2. Arraste o `TrackCatalog` e escolha `trackId` (ou `trackIndex`).
+3. No `OnClick` do botão, chame `TrackSelectButton.SelectAndLoad()`.
+
+Ele reaproveita o `SceneLoader` com fade que o projeto já usa, se existir na cena.
+`UI/RaceMenuActions` traz reiniciar / menu / garagem para a tela de resultado.
+
+### O fluxo atual Menu → Garagem → Map
+
+A cena `Garage` tem um botão que chama `SceneLoader.FadeToLevel("Map")` — a cena de
+demonstração antiga. **Isso não foi alterado**, para não tirar o acesso à sua demo.
+
+Duas formas de levar esse botão para os mapas novos:
+
+- **Rápida:** no `OnClick` do botão, troque o argumento de texto `Map` por
+  `GS_Map_01_Downtown`.
+- **Completa:** ponha três botões com `TrackSelectButton` (um por pista, apontando
+  para o `TrackCatalog`) e chame `SelectAndLoad()` em cada um. Aí o jogador escolhe,
+  e `RaceSession` leva voltas, dificuldade e tamanho do grid para a cena da corrida.
+
+---
+
+## 9. Módulos de pista jogáveis
+
+- `Track/BoostPad.cs` — rampa de impulso estilo kart (funciona igual para a IA)
+- `Track/SurfaceZone.cs` — óleo/grama/poça alterando aderência e velocidade
+- `Track/RespawnZone.cs` — volume que devolve o carro ao checkpoint (usado embaixo do viaduto destruído)
+- `Util/CameraShaker.cs` — tremor aditivo na Main Camera, roda **depois** do Cinemachine (`DefaultExecutionOrder(2000)`)
+- `UI/RaceHUD.cs` — posição, volta, tempo, velocidade, contagem, banner de evento, resultado. Só escuta `RaceSignals`; todo campo é opcional.
+
+---
+
+## 10. Gerador de mapas (Editor)
+
+### Decisão de design
+A pista dirigível é uma **fita procedural** gerada a partir de poucos pontos de
+controle (`Util/TrackSpline.cs`, Catmull-Rom fechado); a decoração vem dos prefabs
+Synty. Motivo: os tiles de rua do PolygonCity são todos retos — não dão curvas lisas
+de kart. A fita dá curvas boas, elevação, viadutos e rampas, e o `TrackDefinition`
+sai pronto do mesmo dado.
+
+### Arquivos
+
+| Arquivo | Papel |
+|---|---|
+| `MapBlueprint.cs` | a receita de um mapa: pontos de controle, largura, checkpoints, trechos destrutíveis, desvios, regras de decoração, delegates `dressSet` e `buildEvents` |
+| `MapBuildContext.cs` | estado vivo da geração + atalhos (`NodeAt(t)`, `SidePoint`, `Place`, `NewAction<T>`, aleatório determinístico por semente) |
+| `MeshKit.cs` | malhas: asfalto + acostamento (2 submeshes), trecho isolado destrutível, paredes de borda, calçada com meio-fio, lajes de quarteirão, chão, caixas |
+| `RoadArt.cs` | texturas geradas por código: asfalto com faixas, calçada, chão de cidade |
+| `TrackRuns.cs` | as duas maneiras de acompanhar o traçado: trechos quase retos (`Split`) e fita colada na borda (`Walk`); mais a distância de um retângulo até a pista |
+| `CityKit.cs` | muro de rua, quarteirões em grade e fundo de horizonte (kit modular de 5 m) |
+| `IndustryKit.cs` | fileiras de peças inteiras medidas, pátios em grade e borda de cais (porto e zona industrial) |
+| `MapAssets.cs` | resolve prefab por caminho com fallback por nome; cria materiais e salva malhas |
+| `MapBuilder.cs` | orquestra a cena inteira |
+| `GasolineProjectSetup.cs` | layers + assets de configuração + registro no catálogo |
+| `GasolineMapMenu.cs` | itens de menu (e `GenerateAllBatch` para linha de comando) |
+| `Blueprints/Blueprint*.cs` | os três mapas |
+
+### O que o `MapBuilder` monta
+Cena nova → luz/ambiente/névoa → chão → amostragem do traçado → asfalto + paredes
+(pulando os vãos destrutíveis) → `TrackDefinition` com os nós → desvios (pista
+própria, nós, checkpoints de rota e portão) → checkpoints + pórtico de largada →
+grid → boost pads → sistemas (`RaceDirector`, `RaceSpawner`, `MapStateMachine`,
+Main Camera com `CinemachineBrain` por reflexão + `CameraShaker`) → UI (HUD em TMP +
+joystick e `InputManager` reaproveitados dos prefabs do projeto + `EventSystem`) →
+decoração → `dressSet` → `buildEvents` → salva a cena e registra no Build Settings.
+
+### Como o cenário é montado — `CityKit.cs`
+
+O ponto que não é óbvio: **o PolygonCity é um kit modular de grade de 5 m**, não um
+catálogo de prédios prontos. `SM_Bld_Apartment_01` tem 5 × 3 × 5 metros — é *um
+andar*, com a fachada no **+Z local** e o pivô no canto da célula. Espalhar essas
+peças soltas ao longo da pista, cada uma girada para encarar a curva, dá caixas de
+3 m de altura perdidas num plano cinza. Foi exatamente o que a primeira versão do
+Centro fazia, e por isso o mapa parecia vazio e sem lógica visual.
+
+O kit usado como kit tem três camadas:
+
+| Camada | O que é | Spec no blueprint |
+|---|---|---|
+| **Muro de rua** | fileira contínua colada na pista: térreo (3 m) + blocos de 9 m + telhado, empilhados | `StreetWallSpec` |
+| **Quarteirões** | grade alinhada aos eixos do mundo atrás do muro, com prédios inteiros, praças e lotes vazios | `CityDistrictSpec` |
+| **Horizonte** | `SM_Env_Skyline_01` escalado + anel de nuvens | `SkylineSpec` |
+
+Duas regras fazem a diferença entre "cidade" e "colar de caixas":
+
+- **Uma rotação por trecho.** `SplitRuns` quebra a volta onde a curva acumula mais
+  que `maxTurnPerRun` graus. Todos os prédios de um trecho compartilham a rotação da
+  corda daquele trecho — é isso que alinha as fachadas. Numa curva a corda passa por
+  dentro do arco, então a fileira inteira é empurrada para fora até o nó mais crítico
+  ficar livre da pista.
+- **Nada nasce em cima do asfalto.** `MapBuildContext.roadPolylines` guarda o traçado
+  principal **e os desvios**; muro e quarteirões consultam a distância antes de
+  construir. Por isso a rota alternativa do viaduto continua limpa mesmo só abrindo
+  na volta 2.
+
+Prédios inteiros (escritórios de pedra, estações) entram no muro via `PlaceFacade`,
+que mede o prefab **sem rotação**, encosta a frente na linha de fachada e apoia a
+base na laje — cada prefab Synty tem profundidade e pivô diferentes, então centrar
+pelo ponto jogaria metade do prédio na rua.
+
+### Porto e zona industrial — `IndustryKit.cs`
+
+O PolygonStreetRacer **não é modular como o PolygonCity**: contêiner, galpão, silo e
+cerca são peças inteiras, de tamanhos irregulares (uma pilha de contêiner vai de 6 a
+30 m) e com pivôs em lugares diferentes. Não dá para empilhar em grade de 5 m, e
+chutar tamanho abre fenda. Então o kit **mede cada prefab no asset** antes de
+posicionar (`IndustryKit.Measure`, com cache) e encaixa uma peça na outra pela caixa
+medida.
+
+| Camada | O que é | Spec no blueprint |
+|---|---|---|
+| **Fileiras** | peças inteiras ao longo da pista, encostadas: contêiner, galpão, cerca, guarda-corpo, mastro de 30 m | `PropRowSpec` |
+| **Pátios** | grade de lotes com laje de concreto, cada lote preenchido com fileiras internas alinhadas | `YardSpec` |
+| **Cais** | a terra termina numa parede de concreto e depois é água | `QuaySpec` |
+
+#### A escolha que importa: trecho ou fita
+
+`PropRowSpec.follow` decide como a fileira acompanha a pista, e escolher errado é o
+que transforma cenário em entulho:
+
+- **`Runs`** — trechos quase retos, UMA rotação por trecho. Para coisa grande e
+  quadrada: contêiner e galpão têm que estar alinhados com a vizinha, não com a
+  tangente da curva. Mesma correção para fora do muro de rua, para a corda não
+  invadir o asfalto na curva.
+- **`Ribbon`** — fita percorrida metro a metro, cada peça na tangente local. Para
+  coisa fina e comprida: guarda-corpo, cerca e borda de concreto têm que colar na
+  curva, e um grau de erro por painel de 10 m não aparece.
+
+As duas saem do mesmo arquivo, `TrackRuns.cs`, que também serve o `CityKit`.
+
+#### Detalhes que custaram uma iteração
+
+- **Sortear às cegas deixa a fileira rala.** Uma pilha de contêiner tem 30 m; num
+  trecho de 26 m o primeiro sorteio ruim encerrava o trecho inteiro. `PickFitting`
+  tenta de novo e, no fim, oferece a peça mais curta do conjunto.
+- **Teto de peças por lote.** Sem `maxPiecesPerLot`, um silo de 4,5 m enchia um lote
+  de 56 m com cinquenta cópias.
+- **Lote distante não é preenchido**, recebe um agrupamento curto no meio. De longe
+  o que vale é a silhueta, não a quantidade.
+- **Laje só em lote cheio e perto.** Lajear lote vazio desenhava um tabuleiro de
+  quadrados claros na planície inteira, visível de qualquer altura.
+- **`groundY` em −0,3 m** nos dois mapas, perto da cota da pista. Com o chão meio
+  metro abaixo, tudo que fica além do apron flutuava.
+
+#### O chão pode terminar de propósito
+
+`MapBlueprint.groundSizeXZ` faz o plano de chão ser retangular em vez de quadrado. É
+o que permite a terra da Doca Sul acabar em `z = −210` e dali para o sul ser água —
+um quadrado gigante centrado na origem cobria o mar inteiro, e era por isso que o
+mapa do porto não tinha água visível. A parede do cais cresce para o lado da terra
+(`QuaySpec.landDirection`) justamente para tapar a borda do plano.
+
+### Texturas da pista — `RoadArt.cs`
+
+O asfalto, a calçada e o chão da cidade são texturas geradas em código, com semente
+fixa. O asfalto sai com faixas de bordo, divisórias tracejadas e eixo amarelo duplo,
+alinhados ao UV que o `MeshKit` já produz (`u` = 0..1 na largura, `v` = distância / 12 m).
+
+> **Não use `Assets/Materials/Asphalt.mat` na pista.** Ele é um placeholder do demo
+> antigo: aponta para a textura xadrez embutida da Unity com tiling 30×30. Em um
+> plano pequeno passa despercebido; numa fita de 1272 m vira um tabuleiro roxo. O
+> `MapBuilder` deixou de preferir esse material de propósito.
+
+### Criar um mapa novo
+
+```csharp
+// Assets/Editor/MapGen/Blueprints/BlueprintMeuMapa.cs
+public static MapBlueprint Create()
+{
+    MapBlueprint bp = new MapBlueprint();
+    bp.trackId = "meumapa";
+    bp.sceneName = "GS_Map_04_MeuMapa";
+    bp.controlPoints = new Vector3[] { /* 8 a 16 pontos, loop fechado */ };
+    bp.roadWidth = 20f;
+    bp.laps = 3;
+    bp.buildEvents = ctx => { /* fases e ações */ };
+    return bp;
+}
+```
+
+Depois acrescente uma linha em `GasolineMapMenu.AllBlueprints()`.
+
+Regenerar um mapa **sobrescreve a cena inteira** — é de propósito, para o blueprint
+continuar sendo a fonte da verdade. Ajustes finos feitos à mão devem virar dados no
+blueprint (ou um mapa feito à mão, fora do gerador).
+
+### Linha de comando
+
+```
+Unity.exe -batchmode -quit -projectPath . -executeMethod Gasoline.EditorTools.GasolineMapMenu.GenerateAllBatch
+```
+
+---
+
+## 11. Prefab do Colosso
+
+Não existe modelo de criatura gigante no projeto, então o gerador usa um
+**placeholder**: `Character_Male_Hoodie_01` escalado 28x (lê bem em silhueta no
+estilo low-poly). Está na cena como
+`EVENTS > COLOSSO (placeholder - troque o modelo aqui)`, desativado até o evento.
+
+Para trocar: substitua esse objeto (ou preencha `giantPrefab` no
+`Action_ColossusRampage`) por qualquer modelo — King Kong, um mech, um guindaste
+ambulante. Nada no código muda.
+
+---
+
+## 12. Validação feita
+
+- Ambos os assemblies compilam com o Roslyn do Unity 6000.3.10f1 — zero erros, zero
+  avisos nos scripts novos.
+- As três cenas foram geradas pelo próprio Unity em batch mode: 182 / 243 / 191 nós
+  e 1272 / 1582 / 1527 m por volta.
+- Conteúdo conferido na cena do Centro: 11 pedaços destrutíveis do viaduto, 15
+  checkpoints (12 principais + 3 do desvio), 8 posições de grid, todas as ações do
+  evento, o desvio com portão, a zona de respawn e o placeholder do Colosso.
+- Todos os GUIDs referenciados pelas três cenas resolvem para assets do projeto ou
+  dos pacotes (nenhum script faltando).
+
+### Conferência visual
+
+O cenário foi revisado **olhando**, não no escuro: um script de editor roda em batch
+mode, abre a cena, posiciona uma câmera na altura do piloto em 8 pontos da volta mais
+3 aéreas, e salva PNGs via `RenderTexture`. Foi assim que apareceram o asfalto xadrez
+e as peças modulares de 3 m — e assim que a densidade dos quarteirões foi calibrada.
+
+Além das aberturas de piloto e das aéreas, o script tira **vistas laterais** da
+beira da pista — é nelas que se vê se a fileira está alinhada ou se tem peça torta.
+
+Estado das três cenas depois da revisão:
+
+| Mapa | Renderers | Cenário construído |
+|---|---|---|
+| Circuito Centro | 2.555 | 754 peças de muro de rua em 18 trechos, 164 quarteirões |
+| Doca Sul | 3.089 | 2.600 m de cais, 380 peças de borda, 47 mastros, 104 peças de contêiner e galpão em fileira, 121 lotes com 894 peças |
+| Rodovia Industrial | 4.443 | 360 peças de guarda-corpo, 197 de cerca, 23 mastros, 18 outdoors, 159 lotes com 1.124 peças |
+
+Uma varredura de materiais nas três cenas não achou nenhum shader quebrado, e todos
+os GUIDs referenciados resolvem (fora os dois de recurso embutido da Unity, que o
+motor resolve em tempo de execução).
+
+> **O rosa/magenta da Rodovia Industrial foi embora.** Não era material quebrado: as
+> barreiras `SM_Prop_Barrier_Futuristic_*` e `Barrier_Cone_Futuristic_*` do pack são
+> neon magenta emissivo, e marcavam o salto. Num deserto industrial de meio-dia elas
+> saltavam da cena inteira, então o salto passou a ser marcado com concreto listrado
+> e seta. Se o rosa voltar, procure por `Futuristic` no blueprint.
+
+### Medição em Play Mode
+
+As três cenas **rodaram em Play Mode** (batch mode com Game View, `DisableDomainReload`),
+120 quadros medidos em cada uma depois de descartar o aquecimento. **Zero erro de código
+de jogo** nas três. O único erro capturado é do indexador do Quick Search da própria
+Unity (`SearchDatabase.GetDefaultSearchDatabase`), que não tem nada a ver com o jogo.
+
+| | Centro | Doca Sul | Rodovia |
+|---|---|---|---|
+| renderers | 2.555 | 3.089 | 4.443 |
+| triângulos na cena | 4.440.592 | 1.946.582 | 3.210.142 |
+| materiais | 15 | 23 | 25 |
+| colliders (malha / convexos) | 4.057 / 4.045 | 2.552 / 1.912 | 2.455 / 1.905 |
+| abrir a cena | 621 ms | 443 ms | 452 ms |
+| entrar em Play | 1.027 ms | 598 ms | 672 ms |
+| quadro (mediana) | 3,01 ms | 3,59 ms | 4,06 ms |
+| quadro (p95) | 4,05 ms | 4,44 ms | 4,98 ms |
+| render da câmera | 2,13 ms | 2,66 ms | 3,21 ms |
+| memória alocada | 573 MB | 476 MB | 548 MB |
+
+Esses tempos são de **desktop**. Servem para comparar as três cenas entre si, não para
+prever celular. O que atravessa para o celular é a contagem, e ela foi medida à parte:
+um censo de frustum em 8 pontos de vista do piloto, em edit mode (em Play Mode o
+batching estático troca a malha e a conta perde sentido).
+
+| de um ponto de vista do piloto | Centro | Doca Sul | Rodovia |
+|---|---|---|---|
+| renderers visíveis | 646 | 833 | 1.053 |
+| submeshes visíveis (teto de draw call) | 638 | 1.256 | 1.304 |
+| materiais visíveis (piso de SetPass) | 11 | 18 | 22 |
+| triângulos visíveis | 1.129.671 | 520.323 | 780.093 |
+| pior ponto de vista | 871 sub / 1,43 M tri | 2.044 sub / 738 k tri | 1.536 sub / 812 k tri |
+
+A largada funciona: os 5 carros de IA andam 245–331 m em 8 s nas três cenas. O carro do
+jogador fica parado porque **em batch mode não há input**, não porque esteja preso —
+ele está na altura certa (y ≈ 1,0) e sobre o asfalto.
+
+### O que a medição deixou na mesa
+
+Três alavancas, nenhuma delas aplicada ainda:
+
+1. **Todo renderer lança sombra** — 100 % nas três cenas, com uma luz direcional com
+   sombra. Na Doca Sul 1.193 props menores que 3 m (cone, caixote, pneu, placa) somam
+   509.956 triângulos de sombra que ninguém vê; na Rodovia, 1.899 props e 414.186
+   triângulos. `ShadowCastingMode.Off` em peça pequena é de graça.
+2. **A flag de Batching Static está só na raiz do prefab.** Aplicada na árvore inteira,
+   entrariam no batch 1.001 renderers a mais na Doca Sul e 2.090 na Rodovia (154 no
+   Centro). No Centro há ainda 1.307 renderers sem nenhum ancestral estático — são as
+   peças de muro de rua, que o `CityKit.PlaceTower` coloca sem marcar.
+3. **4.045 colliders convexos de malha no cenário do Centro.** Prédio é caixa; collider
+   de caixa custa menos que malha convexa e o carro não sente diferença.
+
+### O que ainda não foi testado
+
+**Ajuste fino pede jogar com as mãos:**
+
+- dificuldade e agressividade da IA → `Assets/Generated/Config/AI_*.asset`
+- voltas, tamanho do grid, regras de respawn → `RaceConfig_Default.asset`
+- tempo de volta, raio das curvas, altura do salto → pontos de controle nos blueprints
+- força do colapso, velocidade do Colosso, timing dos eventos → componentes em
+  `EVENTS` nas cenas, ou os blueprints se você for regerar
+
+**Nenhuma das três rodou em celular.** Se precisar aliviar antes disso, as três
+alavancas acima vêm primeiro; depois delas, os parâmetros que mais rendem são
+`YardSpec.emptyLotChance`, `maxPiecesPerLot` e o `spacing` do `Scrub`.
+
+**O `DecorSpec` continua existindo, e deve.** Ele é o espalhamento solto: miudeza de
+doca, mato, placa, torcida. O que saiu dele foi o que precisa de alinhamento —
+prédio, contêiner, galpão, guarda-corpo — e virou `StreetWallSpec`, `PropRowSpec` ou
+`YardSpec`. Essa é a linha: **se a peça tem que estar alinhada com a vizinha, não é
+decoração.**

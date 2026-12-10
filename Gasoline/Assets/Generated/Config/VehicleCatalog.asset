@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15291615f11346640bf1190b2d8c2f1b, type: 3}
+  m_Name: VehicleCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Gasoline.Spawn.VehicleCatalog
+  vehicles:
+  - vehicleId: hatchback
+    displayName: Hatchback
+    prefab: {fileID: 1668652265441348605, guid: c9e904412020b334d85c8aec5b0b2711, type: 3}
+    livery: {r: 1, g: 1, b: 1, a: 1}
+    speedTuning: 1
+    availableToAI: 1
+    availableToPlayer: 1
+  - vehicleId: sedan
+    displayName: Sedan
+    prefab: {fileID: 8119140634421905812, guid: d9a231df7003ffd4688c25c36b65c296, type: 3}
+    livery: {r: 1, g: 1, b: 1, a: 1}
+    speedTuning: 1
+    availableToAI: 1
+    availableToPlayer: 1
+  aiLiveries:
+  - {r: 0.9, g: 0.2, b: 0.2, a: 1}
+  - {r: 0.2, g: 0.5, b: 0.95, a: 1}
+  - {r: 0.95, g: 0.75, b: 0.1, a: 1}
+  - {r: 0.25, g: 0.8, b: 0.4, a: 1}
+  - {r: 0.7, g: 0.3, b: 0.9, a: 1}
+  - {r: 0.95, g: 0.45, b: 0.1, a: 1}
+  aiNames:
+  - Vitor
+  - Kenji
+  - Lia
+  - Mack
+  - Rosa
+  - Dex
+  - Nina
+  - Caio
+  - Yuri
+  - Bia
+  - Zeca
+  - Tati
+  - Rico
+  - Juno
+  - Sol
