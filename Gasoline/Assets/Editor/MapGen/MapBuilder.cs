@@ -55,6 +55,7 @@ namespace Gasoline.EditorTools
             CreateGround(ctx);
 
             SampleTrack(ctx);
+            PrepareDetourCorridors(ctx);
             BuildRoadSurface(ctx);
             BuildSidewalk(ctx);
             BuildTrackDefinition(ctx);
@@ -71,7 +72,11 @@ namespace Gasoline.EditorTools
             PlaceDecor(ctx);
 
             if (bp.dressSet != null) bp.dressSet(ctx);
+            ClearDetourCorridors(ctx);
             if (bp.buildEvents != null) bp.buildEvents(ctx);
+
+            // tech art: sombra off em props pequenos, LOD de corte e Batching Static
+            MapFX.OptimizeDecor(ctx.decorRoot, ctx.eventsRoot);
 
             ctx.track.RebuildActivePath();
 
@@ -389,9 +394,11 @@ namespace Gasoline.EditorTools
             go.AddComponent<MeshCollider>().sharedMesh = road;
             go.isStatic = true;
 
-            // paredes de borda: mantêm o clima de kart (bate e volta)
+            // paredes de borda: mantêm o clima de kart (bate e volta). Onde um desvio
+            // sai do traçado a parede abre, senão a rota alternativa nasce murada.
             Mesh walls = MeshKit.BuildWalls(pts, tans, bp.roadWidth + bp.shoulderWidth * 2f,
-                                            bp.wallHeight, closed);
+                                            bp.wallHeight, closed,
+                                            v => ctx.InsideDetour(v, 0.5f));
             if (walls == null) return;
             walls = MapAssets.SaveMesh(walls, bp.trackId, name + "_Walls");
 
@@ -427,6 +434,78 @@ namespace Gasoline.EditorTools
         // ------------------------------------------------------------------
         // Desvios
         // ------------------------------------------------------------------
+
+        /// <summary>
+        /// Amostra os desvios antes do asfalto principal: a parede principal precisa
+        /// saber onde abrir passagem.
+        /// </summary>
+        private static void PrepareDetourCorridors(MapBuildContext ctx)
+        {
+            MapBlueprint bp = ctx.blueprint;
+            for (int d = 0; d < bp.detours.Count; d++)
+            {
+                DetourSpec spec = bp.detours[d];
+                List<Vector3> controls = new List<Vector3>();
+                controls.Add(ctx.NodePos(ctx.NodeAt(spec.entryT)));
+                controls.AddRange(spec.controlPoints);
+                controls.Add(ctx.NodePos(ctx.NodeAt(spec.exitT)));
+
+                List<Vector3> pts;
+                List<Vector3> tans;
+                Gasoline.Util.TrackSpline.SampleOpen(controls, bp.nodeSpacing, out pts, out tans);
+                if (pts.Count < 3) continue;
+
+                MapBuildContext.Corridor corridor = new MapBuildContext.Corridor();
+                corridor.points = pts;
+                corridor.halfWidth = spec.width * 0.5f + bp.shoulderWidth;
+                ctx.detourCorridors.Add(corridor);
+            }
+        }
+
+        /// <summary>
+        /// Tira do asfalto dos desvios a decoração que nasceu ao longo do traçado
+        /// principal (barreiras, postes, árvores, público): na junção ela ficava
+        /// exatamente na boca do desvio e travava os carros.
+        /// </summary>
+        private static void ClearDetourCorridors(MapBuildContext ctx)
+        {
+            if (ctx.detourCorridors.Count == 0 || ctx.decorRoot == null) return;
+
+            List<GameObject> doomed = new List<GameObject>();
+            Collider[] colliders = ctx.decorRoot.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                Collider c = colliders[i];
+                if (c == null || c.isTrigger) continue;
+
+                // Collider.bounds ainda é vazio em edit mode logo depois de instanciar
+                // (a física não sincronizou), então testa o pivô da peça e o centro
+                // do renderer, que valem na hora.
+                GameObject top = PrefabUtility.GetOutermostPrefabInstanceRoot(c.gameObject);
+                if (top == null) top = c.gameObject;
+                if (doomed.Contains(top)) continue;
+
+                bool inside = ctx.InsideDetour(top.transform.position, 0.5f, 3f) ||
+                              ctx.InsideDetour(c.transform.position, 0.5f, 3f);
+                if (!inside)
+                {
+                    Renderer r = c.GetComponentInParent<Renderer>();
+                    if (r == null) r = c.GetComponentInChildren<Renderer>();
+                    if (r != null)
+                    {
+                        Bounds b = r.bounds;
+                        inside = ctx.InsideDetour(new Vector3(b.center.x, b.min.y, b.center.z), 0.5f, 3f);
+                    }
+                }
+                if (inside) doomed.Add(top);
+            }
+
+            for (int i = 0; i < doomed.Count; i++)
+                if (doomed[i] != null) Object.DestroyImmediate(doomed[i]);
+
+            if (doomed.Count > 0)
+                Debug.Log("[MapGen] " + doomed.Count + " peça(s) de decoração removida(s) de cima dos desvios.");
+        }
 
         private static void BuildDetours(MapBuildContext ctx)
         {
@@ -469,17 +548,23 @@ namespace Gasoline.EditorTools
                 surface.AddComponent<MeshCollider>().sharedMesh = road;
                 surface.isStatic = true;
 
+                // a parede do desvio não pode atravessar o asfalto principal nas
+                // junções (era o que fechava a pista principal na entrada do desvio)
                 Mesh walls = MeshKit.BuildWalls(pts, tans, spec.width + bp.shoulderWidth * 2f,
-                                                bp.wallHeight, false);
-                walls = MapAssets.SaveMesh(walls, bp.trackId, "Detour_" + spec.routeId + "_Walls");
+                                                bp.wallHeight, false,
+                                                v => ctx.InsideMainRoad(v, 0.5f));
+                if (walls != null)
+                {
+                    walls = MapAssets.SaveMesh(walls, bp.trackId, "Detour_" + spec.routeId + "_Walls");
 
-                GameObject wallGo = new GameObject("Walls");
-                wallGo.transform.SetParent(branchRoot, false);
-                wallGo.AddComponent<MeshFilter>().sharedMesh = walls;
-                MeshRenderer wmr = wallGo.AddComponent<MeshRenderer>();
-                wmr.sharedMaterial = ctx.wallMaterial;
-                wmr.enabled = bp.visibleWalls;
-                wallGo.AddComponent<MeshCollider>().sharedMesh = walls;
+                    GameObject wallGo = new GameObject("Walls");
+                    wallGo.transform.SetParent(branchRoot, false);
+                    wallGo.AddComponent<MeshFilter>().sharedMesh = walls;
+                    MeshRenderer wmr = wallGo.AddComponent<MeshRenderer>();
+                    wmr.sharedMaterial = ctx.wallMaterial;
+                    wmr.enabled = bp.visibleWalls;
+                    wallGo.AddComponent<MeshCollider>().sharedMesh = walls;
+                }
 
                 // nós da rota alternativa
                 TrackBranch branch = new TrackBranch();
@@ -514,16 +599,31 @@ namespace Gasoline.EditorTools
                 if (spec.gateAtEntry)
                 {
                     Transform gateRoot = NewChild(branchRoot, "Gate");
-                    Vector3 gatePos = pts[Mathf.Min(2, pts.Count - 1)];
-                    Vector3 gateFwd = tans[Mathf.Min(2, pts.Count - 1)];
+
+                    // o portão fica onde o desvio já saiu do asfalto principal; no
+                    // nó 2 ele ficava em cima da pista principal e fechava a corrida
+                    int gateIndex = Mathf.Min(2, pts.Count - 1);
+                    for (int g = 1; g < pts.Count - 1; g++)
+                    {
+                        if (!ctx.InsideMainRoad(pts[g], spec.width * 0.5f + 1f))
+                        {
+                            gateIndex = g;
+                            break;
+                        }
+                    }
+                    Vector3 gatePos = pts[gateIndex];
+                    Vector3 gateFwd = tans[gateIndex];
                     Vector3 right = Vector3.Cross(Vector3.up, gateFwd).normalized;
 
-                    for (int i = -1; i <= 1; i++)
+                    // fecha de parede a parede (com acostamento); 3 blocos deixavam
+                    // frestas de ~5 m dos lados
+                    int half = Mathf.CeilToInt((spec.width * 0.5f + bp.shoulderWidth) / 4.2f);
+                    for (int i = -half; i <= half; i++)
                     {
                         ctx.Place(Racer("Props/SM_Prop_Barrier_Concrete_01"),
                                   gatePos + right * (i * 4.2f),
                                   Quaternion.LookRotation(gateFwd, Vector3.up),
-                                  gateRoot, 1f, "GateBlock_" + (i + 1));
+                                  gateRoot, 1f, "GateBlock_" + (i + half));
                     }
 
                     gateRoot.gameObject.name = "Gate";
@@ -670,6 +770,9 @@ namespace Gasoline.EditorTools
                 pad.speedMultiplier = 1.55f;
                 pad.duration = 1.8f;
                 pad.instantPush = 14f;
+
+                // tech art: setas animadas e flash ao pisar (BoostPad.vfx)
+                MapFX.DecorateBoostPad(pad, pos, rot);
             }
         }
 
@@ -734,6 +837,10 @@ namespace Gasoline.EditorTools
 
             go.AddComponent<AudioListener>();
             go.AddComponent<CameraShaker>();
+
+            // tech art: pós por perfil de qualidade (Race_Mobile / Race_High) e
+            // linhas de velocidade presas à câmera
+            MapFX.SetupCamera(cam, ctx.root);
 
             // CinemachineBrain por reflexão: os carros trazem a vcam no próprio prefab,
             // e assim não criamos dependência de compilação com o pacote.
@@ -843,6 +950,9 @@ namespace Gasoline.EditorTools
                 manager.virtualJoystick = joystick;
                 manager.showDebugLogs = false;
             }
+
+            // depois do joystick, que cobre a tela inteira
+            MobileFlowSetup.InstallRaceMenus(hud);
         }
 
         private static GameObject NewUIChild(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax)
@@ -885,6 +995,12 @@ namespace Gasoline.EditorTools
                     "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
                 if (font != null) tmp.font = font;
             }
+
+            // contorno escuro: texto branco sem contorno sumia contra o céu e o asfalto claro
+            Material outline = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Outline.mat");
+            if (outline != null && tmp.font != null && tmp.font.name == "LiberationSans SDF")
+                tmp.fontSharedMaterial = outline;
 
             return tmp;
         }

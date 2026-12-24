@@ -151,6 +151,18 @@ namespace Gasoline.EditorTools
         public static Mesh BuildWalls(IList<Vector3> points, IList<Vector3> tangents,
                                       float width, float height, bool closed)
         {
+            return BuildWalls(points, tangents, width, height, closed, null);
+        }
+
+        /// <summary>
+        /// Paredes de borda com buracos: <paramref name="skipBase"/> recebe a base de
+        /// cada vértice de parede e devolve true onde a parede NÃO deve existir (por
+        /// exemplo, onde um desvio sai do traçado e a parede fecharia a passagem).
+        /// </summary>
+        public static Mesh BuildWalls(IList<Vector3> points, IList<Vector3> tangents,
+                                      float width, float height, bool closed,
+                                      System.Func<Vector3, bool> skipBase)
+        {
             int n = points.Count;
             if (n < 2) return null;
 
@@ -171,19 +183,32 @@ namespace Gasoline.EditorTools
                 verts.Add(p + r * half + Vector3.up * height);// 3 topo direita
             }
 
+            bool[] skip = new bool[verts.Count];
+            if (skipBase != null)
+                for (int v = 0; v < verts.Count; v += 2)
+                    skip[v] = skipBase(verts[v]);
+
             for (int i = 0; i < rings; i++)
             {
                 int a = i * 4;
                 int b = ((i + 1) % n) * 4;
 
                 // parede esquerda (normal para dentro)
-                tris.Add(a + 0); tris.Add(a + 1); tris.Add(b + 1);
-                tris.Add(a + 0); tris.Add(b + 1); tris.Add(b + 0);
+                if (!skip[a + 0] && !skip[b + 0])
+                {
+                    tris.Add(a + 0); tris.Add(a + 1); tris.Add(b + 1);
+                    tris.Add(a + 0); tris.Add(b + 1); tris.Add(b + 0);
+                }
 
                 // parede direita (normal para dentro)
-                tris.Add(a + 2); tris.Add(b + 2); tris.Add(b + 3);
-                tris.Add(a + 2); tris.Add(b + 3); tris.Add(a + 3);
+                if (!skip[a + 2] && !skip[b + 2])
+                {
+                    tris.Add(a + 2); tris.Add(b + 2); tris.Add(b + 3);
+                    tris.Add(a + 2); tris.Add(b + 3); tris.Add(a + 3);
+                }
             }
+
+            if (tris.Count == 0) return null;
 
             Mesh mesh = new Mesh();
             mesh.indexFormat = verts.Count > 65000

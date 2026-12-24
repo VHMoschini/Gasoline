@@ -442,8 +442,11 @@ namespace Gasoline.EditorTools
         {
             MapBlueprint bp = ctx.blueprint;
 
-            // Guindaste sobre o corredor de contêineres
-            int craneNode = ctx.NodeAt(0.49f);
+            // Guindaste sobre o corredor de contêineres.
+            // A carga cai DEPOIS do ponto em que o atalho se separa do corredor (nó ~0.48):
+            // antes, os pontos 0.45-0.47 ficavam no trecho em que as duas pistas ainda
+            // correm lado a lado, e o primeiro contêiner podia cair no próprio atalho.
+            int craneNode = ctx.NodeAt(0.53f);
             Vector3 cranePos = ctx.SidePoint(craneNode, 34f, 0f);
 
             GameObject crane = ctx.Place(MapBuilder.Racer("Vehicles/Other/SM_Veh_ContainerCrane_01"),
@@ -456,7 +459,7 @@ namespace Gasoline.EditorTools
 
             for (int i = 0; i < dropPoints.Length; i++)
             {
-                int node = ctx.NodeAt(0.45f + i * 0.015f);
+                int node = ctx.NodeAt(0.505f + i * 0.012f);
                 float lateral = -6f + i * 3f;
                 dropPoints[i] = ctx.PlaceEmpty("Drop_" + i, ctx.SidePoint(node, lateral, 0f),
                                                ctx.NodeRot(node), dropRoot).transform;
@@ -488,12 +491,13 @@ namespace Gasoline.EditorTools
                 boom.positionOffset = new Vector3(0f, -1.2f, 0f);
                 boom.duration = 1.6f;
                 boom.shakeStrength = 1.1f;
-                drop.delay = 0.9f;
+                boom.duration = 2.4f;   // balança durante o aviso; a carga cai pelo gatilho
             }
 
             // Bloqueio do corredor + abertura do atalho
             Transform blockRoot = ctx.PlaceEmpty("CorridorBlockade", Vector3.zero, Quaternion.identity, ctx.eventsRoot).transform;
-            int blockNode = ctx.NodeAt(0.435f);
+            // tapumes já depois da separação: no trecho compartilhado eles fechavam o atalho também
+            int blockNode = ctx.NodeAt(0.49f);
             for (int i = -1; i <= 1; i++)
             {
                 GameObject block = ctx.Place(MapBuilder.Racer("Props/SM_Prop_Barrier_Roadblock_01"),
@@ -510,7 +514,7 @@ namespace Gasoline.EditorTools
             openShortcut.track = ctx.track;
             openShortcut.routeId = "galpao_atalho";
             openShortcut.open = true;
-            openShortcut.delay = 1.4f;
+            openShortcut.delay = 0f;   // abre no AVISO, ~3 s antes de o líder chegar à entrada do atalho
             openShortcut.blockers = new GameObject[] { blockRoot.gameObject };
 
             Transform gate = FindDeep(ctx.trackRoot, "Gate");
@@ -518,30 +522,63 @@ namespace Gasoline.EditorTools
 
             AnnounceAction warn = ctx.NewAction<AnnounceAction>("Action_Announce_CraneWarning");
             warn.eventId = "crane_warning";
-            warn.message = "O GUINDASTE ESTÁ PERDENDO A CARGA!";
+            warn.message = "O GUINDASTE ESTÁ PERDENDO A CARGA! ATALHO PELO GALPÃO À DIREITA!";
             warn.shakeStrength = 0.5f;
 
             AnnounceAction blocked = ctx.NewAction<AnnounceAction>("Action_Announce_CorridorBlocked");
             blocked.eventId = "corridor_blocked";
             blocked.message = "CORREDOR BLOQUEADO! ATALHO PELO GALPÃO ABERTO!";
-            blocked.delay = 1.5f;
+            blocked.delay = 0.6f;
             blocked.shakeStrength = 0.8f;
+
+            // ---------- Telégrafo: anéis vermelhos onde cada contêiner vai cair ----------
+            Transform ringsRoot = ctx.PlaceEmpty("DangerRings", Vector3.zero, Quaternion.identity, ctx.eventsRoot).transform;
+            GameObject[] rings = new GameObject[dropPoints.Length];
+            Vector3 dropCenter = Vector3.zero;
+            for (int i = 0; i < dropPoints.Length; i++)
+            {
+                rings[i] = MapFX.DangerRing(dropPoints[i].position, 9f, ringsRoot, "DangerRing_Drop_" + i);
+                dropCenter += dropPoints[i].position / dropPoints.Length;
+            }
+            Transform dropFocus = ctx.PlaceEmpty("Event_CargoFocus", dropCenter + Vector3.up * 12f, Quaternion.identity, ctx.eventsRoot).transform;
+
+            TelegraphAction telegraph = ctx.NewAction<TelegraphAction>("Action_CargoTelegraph");
+            telegraph.duration = 2.2f;
+            telegraph.markers = rings;
+            telegraph.cameraFocus = dropFocus;
+            telegraph.cameraAssistExtra = 2.5f;   // segue olhando enquanto a carga cai
+            telegraph.flashRenderers = crane != null ? crane.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+
+            // ---------- Gatilhos por distância no traçado (ver EVENTOS_DE_PISTA.md) ----------
+            // Antes: "jogador entra na volta 2" (LapCompleted), com a carga a ~500 m e atrás
+            // de galpões. Agora, medidos pelo LÍDER até o ponto do atalho que passa ao lado
+            // da zona de queda (velocidade medida ali: ~60 m/s):
+            //   AVISO     ~7 s antes: lança balança, atalho abre, tapumes fecham o corredor;
+            //   TELÉGRAFO ~4,3 s antes: anéis nos pontos de queda, guindaste pisca;
+            //   IMPACTO   ~2,2 s antes: a carga cai 100-200 m à frente, à esquerda.
+            Transform passPoint = ctx.EventPointOnDetour("Event_CargoPass", 0, dropCenter);
+            TrackEventTrigger warnTrigger = ctx.NewDistanceTrigger("Trigger_CraneWarning", "crane_loose", 2, passPoint, 420f, 7f);
+            TrackEventTrigger telegraphTrigger = ctx.NewDistanceTrigger("Trigger_CargoTelegraph", "cargo_telegraph", 2, passPoint, 260f, 4.3f);
+            telegraphTrigger.actions.Add(telegraph);
+            TrackEventTrigger dropTrigger = ctx.NewDistanceTrigger("Trigger_CargoDrop", "cargo_drop", 2, passPoint, 130f, 2.2f);
+            drop.delay = 0f;
+            dropTrigger.actions.Add(drop);
+            dropTrigger.actions.Add(blocked);
 
             // ---------- Fases ----------
             MapPhaseDefinition chaos = new MapPhaseDefinition();
             chaos.id = "Chaos";
             chaos.displayName = "Carga solta";
-            chaos.designerNotes = "Volta 2: a carga do guindaste cai no corredor e o atalho do galpão abre.";
+            chaos.designerNotes = "Volta 2, gatilho do líder (Trigger_CraneWarning): a lança balança, o atalho do galpão abre " +
+                                  "e o corredor fecha. A carga cai pelo Trigger_CargoDrop.";
             chaos.gripMultiplier = 1f;
             chaos.enterActions.Add(warn);
             if (boom != null) chaos.enterActions.Add(boom);
-            chaos.enterActions.Add(drop);
             chaos.enterActions.Add(openShortcut);
-            chaos.enterActions.Add(blocked);
 
             MapTransition toAftermath = new MapTransition();
-            toAftermath.condition = MapTransitionCondition.TimeInPhase;
-            toAftermath.value = 8f;
+            toAftermath.condition = MapTransitionCondition.TrackEvent;
+            toAftermath.eventId = "cargo_drop";
             toAftermath.toPhase = "Aftermath";
             chaos.transitions.Add(toAftermath);
 
@@ -554,8 +591,8 @@ namespace Gasoline.EditorTools
             MapPhaseDefinition clean = ctx.mapStates.phases[0];
             clean.designerNotes = "Volta 1: corredor livre, atalho fechado pelo portão.";
             MapTransition toChaos = new MapTransition();
-            toChaos.condition = MapTransitionCondition.LapCompleted;
-            toChaos.value = 2f;   // ao ENTRAR na volta 2
+            toChaos.condition = MapTransitionCondition.TrackEvent;
+            toChaos.eventId = "crane_loose";
             toChaos.toPhase = "Chaos";
             clean.transitions.Add(toChaos);
 

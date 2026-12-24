@@ -23,6 +23,9 @@ namespace Gasoline.Core
         public static event Action<RaceParticipant, int> ParticipantFinished;
         public static event Action<RaceParticipant> ParticipantRespawned;
 
+        /// <summary>(vítima, autor ou null, causa: "batida" / "letreiro")</summary>
+        public static event Action<RaceParticipant, RaceParticipant, string> ParticipantExploded;
+
         // ---- Mapa / espetáculo ----
         public static event Action<string> MapPhaseChanged;
         public static event Action<string, string> TrackEventFired;         // (id, mensagem HUD)
@@ -40,6 +43,8 @@ namespace Gasoline.Core
         public static void RaiseCheckpointPassed(RaceParticipant p, int idx) { if (CheckpointPassed != null) CheckpointPassed(p, idx); }
         public static void RaiseParticipantFinished(RaceParticipant p, int place) { if (ParticipantFinished != null) ParticipantFinished(p, place); }
         public static void RaiseParticipantRespawned(RaceParticipant p) { if (ParticipantRespawned != null) ParticipantRespawned(p); }
+
+        public static void RaiseParticipantExploded(RaceParticipant victim, RaceParticipant by, string cause) { if (ParticipantExploded != null) ParticipantExploded(victim, by, cause); }
 
         public static void RaiseMapPhaseChanged(string id) { if (MapPhaseChanged != null) MapPhaseChanged(id); }
         public static void RaiseTrackEventFired(string id, string message) { if (TrackEventFired != null) TrackEventFired(id, message); }
@@ -62,6 +67,7 @@ namespace Gasoline.Core
             CheckpointPassed = null;
             ParticipantFinished = null;
             ParticipantRespawned = null;
+            ParticipantExploded = null;
             MapPhaseChanged = null;
             TrackEventFired = null;
             CameraShakeRequested = null;

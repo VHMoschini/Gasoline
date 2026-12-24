@@ -46,6 +46,12 @@ namespace Gasoline.Core
         public Vector3 respawnPosition;
         public Quaternion respawnRotation = Quaternion.identity;
 
+        /// <summary>
+        /// Até este Time.time o RaceDirector não devolve o carro à pista por travado/fora do traçado
+        /// (carro explodido, ou passando pelo trecho que um evento acabou de fechar).
+        /// </summary>
+        [System.NonSerialized] public float safetyGraceUntil;
+
         private TrackDefinition _track;
         private IVehicleInputProvider _input;
 
@@ -115,6 +121,14 @@ namespace Gasoline.Core
             int hint = NodeHint;
             float fraction = _track.EvaluateProgress(transform.position, ref hint);
             NodeHint = hint;
+
+            // Logo depois de cruzar a linha a volta já subiu, mas o nó mais próximo ainda pode
+            // ser o último do traçado (a linha fica um pouco à frente do nó 0): fraction ~0,99
+            // daria Progress = volta + 0,99, quase uma volta inteira a mais. Isso trocava o
+            // líder na largada e disparava gatilhos OnTrackDistance da volta seguinte.
+            // Sem nenhum checkpoint nesta volta, o carro não pode estar na segunda metade dela.
+            if (lap >= 1 && checkpointsThisLap == 0 && fraction > 0.5f) fraction -= 1f;
+
             Progress = lap + fraction;
         }
 
@@ -179,7 +193,32 @@ namespace Gasoline.Core
         public void Respawn()
         {
             Vector3 target = respawnPosition;
+            Quaternion rotation = respawnRotation;
 
+            // O último checkpoint pode ter ficado numa rota que fechou (viaduto que caiu, atalho):
+            // renascer lá era cair ou "sair da pista" de novo, sem fim. Usa o traçado ativo.
+            if (_track != null && _track.ActiveNodeCount > 0)
+            {
+                int index = _track.ClosestActiveNodeFull(target);
+                TrackNode node = _track.GetActiveNode(index);
+                Vector3 delta = target - node.position;
+                float drop = Mathf.Abs(delta.y);
+                delta.y = 0f;
+                if (drop > 4f || delta.magnitude > node.width * 0.5f + 3f)
+                {
+                    target = node.position + Vector3.up;
+                    Vector3 ahead = _track.GetActiveNode(index + 1).position - node.position;
+                    ahead.y = 0f;
+                    if (ahead.sqrMagnitude > 0.01f) rotation = Quaternion.LookRotation(ahead);
+                }
+            }
+
+            PlaceAt(target, rotation);
+        }
+
+        /// <summary>Teleporta o carro para um ponto da pista e zera a inércia.</summary>
+        public void PlaceAt(Vector3 target, Quaternion rotation)
+        {
             if (sphereRigidbody != null)
             {
                 sphereRigidbody.linearVelocity = Vector3.zero;
@@ -192,10 +231,14 @@ namespace Gasoline.Core
                 bodyRigidbody.linearVelocity = Vector3.zero;
                 bodyRigidbody.angularVelocity = Vector3.zero;
                 bodyRigidbody.position = target + Vector3.up * 1.0f;
-                bodyRigidbody.rotation = respawnRotation;
+                bodyRigidbody.rotation = rotation;
             }
 
-            transform.SetPositionAndRotation(target + Vector3.up * 1.0f, respawnRotation);
+            transform.SetPositionAndRotation(target + Vector3.up * 1.0f, rotation);
+
+            // Sem isto a dica ficava no ponto da queda. Com pista sobre pista (espiral) o carro
+            // renascia "5 m abaixo do traçado" e entrava em respawn infinito.
+            if (_track != null) NodeHint = _track.ClosestActiveNodeFull(target);
             RaceSignals.RaiseParticipantRespawned(this);
         }
     }

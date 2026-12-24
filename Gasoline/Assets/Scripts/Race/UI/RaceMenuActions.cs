@@ -9,6 +9,7 @@ namespace Gasoline.UI
     {
         public string menuScene = "Menu";
         public string garageScene = "Garage";
+        public string stageSelectScene = "StageSelect";
         public SceneLoader sceneLoader;
 
         private void Awake()
@@ -31,6 +32,11 @@ namespace Gasoline.UI
             Load(garageScene);
         }
 
+        public void GoToStageSelect()
+        {
+            Load(stageSelectScene);
+        }
+
         public void StartRaceNow()
         {
             RaceDirector director = RaceDirector.Instance;
@@ -40,6 +46,7 @@ namespace Gasoline.UI
         private void Load(string scene)
         {
             Time.timeScale = 1f;
+            AudioListener.pause = false;
             if (sceneLoader != null) sceneLoader.FadeToLevel(scene);
             else SceneManager.LoadScene(scene);
         }

@@ -33,7 +33,7 @@ public class InputManager : MonoBehaviour
     public bool forceMobileInEditor = false;
     
     [Header("Debug")]
-    public bool showDebugLogs = true;
+    public bool showDebugLogs = false;
     
     private void Awake()
     {
@@ -98,7 +98,9 @@ public class InputManager : MonoBehaviour
         {
             value = virtualJoystick.Horizontal;
         }
-        else
+
+        // com a plataforma em Android o Editor também é "mobile": o teclado continua valendo
+        if (Mathf.Approximately(value, 0f))
         {
             value = Input.GetAxis("Horizontal");
         }
@@ -123,7 +125,8 @@ public class InputManager : MonoBehaviour
         {
             value = virtualJoystick.Vertical;
         }
-        else
+
+        if (Mathf.Approximately(value, 0f))
         {
             value = Input.GetAxis("Vertical");
         }
@@ -150,7 +153,16 @@ public class InputManager : MonoBehaviour
     /// </summary>
     public float GetJump()
     {
-        return Input.GetAxis("Jump");
+        return Mathf.Max(Input.GetAxis("Jump"), TouchDrift ? 1f : 0f);
+    }
+
+    /// <summary>Botões de toque do HUD (TouchHoldButton escreve aqui).</summary>
+    [System.NonSerialized] public bool TouchDrift, TouchBoost;
+
+    /// <summary>Boost do medidor: botão na tela, ou Shift no teclado.</summary>
+    public bool GetBoost()
+    {
+        return TouchBoost || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
     }
     
     /// <summary>

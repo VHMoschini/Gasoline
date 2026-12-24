@@ -143,6 +143,10 @@ namespace Gasoline.Spawn
             {
                 DisableCameraRig(instance);
 
+                // peças e pintura da garagem são só do jogador
+                foreach (CarAttachments parts in instance.GetComponentsInChildren<CarAttachments>(true))
+                    parts.enabled = false;
+
                 ScriptedInputProvider input = instance.GetComponent<ScriptedInputProvider>();
                 if (input == null) input = instance.AddComponent<ScriptedInputProvider>();
                 participant.SetInputProvider(input);

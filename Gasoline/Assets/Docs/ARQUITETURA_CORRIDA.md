@@ -134,8 +134,19 @@ invalida ninguém.
 **Quando** acontece e **o que** acontece são peças separadas, então o espetáculo pode
 ser remontado pelo Inspector.
 
+> **Referência completa do sistema de eventos:** [`EVENTOS_DE_PISTA.md`](EVENTOS_DE_PISTA.md)
+> (fluxo, cada modo de gatilho, fórmula de tempo de reação, roteiro em 4 tempos, medições
+> dos 3 mapas, passo a passo para criar um evento novo, orçamento e multiplayer).
+
 ### Gatilho — `Events/TrackEventTrigger.cs`
-Modos: `OnLap`, `OnRaceTime`, `OnZoneEnter`, `OnMapPhase`, `Manual`.
+Modos: `OnLap`, `OnRaceTime`, `OnZoneEnter`, `OnMapPhase`, `Manual` e **`OnTrackDistance`**.
+
+`OnTrackDistance` é o modo dos eventos grandes: dispara quando o carro-alvo (padrão: o
+**líder**; opção: o jogador local) está a N metros, ou N segundos pela velocidade atual, do
+nó do traçado mais próximo de `eventPoint`, na volta `lap`. Os três mapas usam três gatilhos
+desse tipo por evento (aviso, telégrafo e impacto), de modo que o impacto cai 1,5–2,5 s antes
+de o líder passar pelo evento, a ~150–200 m à frente e dentro da tela. A demo (`GS_Demo`)
+aponta esses gatilhos para o jogador local, porque nela só há um humano.
 
 ### Ações — `Events/*Action.cs`
 Herdam de `TrackAction`, com `delay` e `repeatable`.
@@ -513,3 +524,36 @@ doca, mato, placa, torcida. O que saiu dele foi o que precisa de alinhamento —
 prédio, contêiner, galpão, guarda-corpo — e virou `StreetWallSpec`, `PropRowSpec` ou
 `YardSpec`. Essa é a linha: **se a peça tem que estar alinhada com a vizinha, não é
 decoração.**
+
+---
+
+## Fluxo no celular (menu até a volta ao menu)
+
+`Menu` → `Garage` → `StageSelect` → pista → resultado → de novo, outra fase ou menu.
+
+- **Peças:** `Assets/Editor/MobileFlow/MobileFlowSetup.cs` monta a tela de fase, a pausa e os botões de
+  resultado. O gerador de mapas chama `InstallRaceMenus` sozinho; numa cena já pronta, use
+  **Gasoline > Fluxo mobile > Instalar pausa e resultado no mapa aberto**.
+- **Liberar mais uma fase:** abra `StageSelect`, acrescente o id da pista em `Track Ids` do objeto `UI`,
+  preencha `preview` no `TrackCatalog` e ligue a cena nas Build Settings. As setas aparecem com 2 fases ou mais.
+  Recriar a tela pelo menu volta a lista para só `neontouge`.
+- **Build:** só Menu, Garage, StageSelect e Neon Touge estão ligadas; as outras cenas continuam na lista, desligadas.
+- **Toque:** a diagonal do joystick vale 1 em cada eixo, como W+D no teclado. O joystick cobre a tela inteira,
+  então todo botão da corrida precisa vir depois dele no Canvas.
+- **Teste sem aparelho:** `TouchProbe.Tap("caminho/do/botão")` toca no que estiver por cima naquele ponto.
+
+---
+
+## Visual noturno e efeitos cartoon
+
+- **Carro:** `CarLook` troca o material por `Gasoline/ToonCar` só na corrida (a garagem não muda), recebe a luz da rua,
+  põe sombra e brilho no asfalto e dá uma cor a cada rival. `CarLightTrails` faz o rastro das lanternas.
+  `CarToonFeel` cuida da lataria de borracha, dos balões, das estrelas e da fuligem.
+- **Cidade:** `CITY GLOW` na cena guarda os halos das placas e a luz assada a cada 4 m de pista. Mapa sem esse
+  objeto é tratado como dia: sem farol, sem brilho embaixo do carro.
+- **Refazer:** `Gasoline > FX > Aplicar visual cartoon` (materiais, efeitos e prefabs dos carros) e
+  `Gasoline > FX > Acender letreiros` (com o Neon Touge aberto; o gerador do mapa já chama sozinho).
+- **Ajustar no olho:** força do halo e do rastro das luzes no material `Assets/Materials/FX/NeonGlow`; comprimento em
+  `CityGlow.shutter`; brilho do carro em `ToonCar`; tamanho dos efeitos em `NightLookSetup.cs`.
+- **Textos dos balões:** `ArtSource/comic.ps1` gera `FX_ComicWords.png` (CABUM, POU, CRÁS, TUM).
+- "Reduzir movimento" encurta os rastros e segura a borracha.

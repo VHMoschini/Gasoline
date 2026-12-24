@@ -93,7 +93,8 @@ MonoBehaviour:
   joystickHandle: {fileID: 190350006411290595}
   handleRange: 50
   deadZone: 0.1
-  showDebugLogs: 1
+  snap8Directions: 1
+  showDebugLogs: 0
 --- !u!1 &3602905522029578547
 GameObject:
   m_ObjectHideFlags: 0

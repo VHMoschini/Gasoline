@@ -24,6 +24,8 @@ namespace Gasoline.UI
         public GameObject racePanel;
         public GameObject resultsPanel;
         public TextMeshProUGUI resultsText;
+        [Tooltip("Opcional: título separado, com a colocação do jogador.")]
+        public TextMeshProUGUI resultsTitle;
 
         [Header("Banner de evento")]
         public float bannerSeconds = 3.5f;
@@ -143,6 +145,17 @@ namespace Gasoline.UI
             _bannerRoutine = null;
         }
 
+        private void AppendColumns(RaceResultRow row)
+        {
+            if (row.isPlayer) _sb.Append("<color=#FFB627>");
+            _sb.Append(row.place).Append("<pos=10%>").Append(row.displayName.ToUpper());
+            // a corrida acaba quando o jogador chega: quem vinha atrás ainda não tem tempo
+            _sb.Append("<pos=50%>").Append(row.finished ? FormatTime(row.totalTime) : "na pista");
+            if (row.bestLap > 0f) _sb.Append("<pos=75%><size=75%>melhor ").Append(FormatTime(row.bestLap)).Append("</size>");
+            if (row.isPlayer) _sb.Append("</color>");
+            _sb.Append('\n');
+        }
+
         private void ShowResults()
         {
             if (resultsPanel != null) resultsPanel.SetActive(true);
@@ -158,10 +171,18 @@ namespace Gasoline.UI
             }
             else
             {
-                _sb.Append("RESULTADO\n\n");
+                if (resultsTitle != null)
+                    resultsTitle.text = results.playerPlace > 0 ? results.playerPlace + "º LUGAR" : "RESULTADO";
+                else
+                    _sb.Append("RESULTADO\n\n");
                 for (int i = 0; i < results.rows.Length; i++)
                 {
                     RaceResultRow row = results.rows[i];
+                    if (resultsTitle != null)
+                    {
+                        AppendColumns(row);
+                        continue;
+                    }
                     _sb.Append(row.place).Append("  ");
                     _sb.Append(row.isPlayer ? "<b>" : "");
                     _sb.Append(row.displayName);

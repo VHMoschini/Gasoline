@@ -73,6 +73,14 @@ namespace Gasoline.Events
 
                 Rigidbody rb = instance.GetComponent<Rigidbody>();
                 if (rb == null && addRigidbodyIfMissing) rb = instance.AddComponent<Rigidbody>();
+
+                // Rigidbody dinâmico não aceita MeshCollider côncavo (o Unity loga erro e
+                // ignora o collider). Os prefabs de contêiner do pack vêm com malha côncava.
+                if (rb != null)
+                {
+                    MeshCollider[] meshColliders = instance.GetComponentsInChildren<MeshCollider>();
+                    for (int m = 0; m < meshColliders.Length; m++) meshColliders[m].convex = true;
+                }
                 if (rb != null)
                 {
                     rb.mass = mass;

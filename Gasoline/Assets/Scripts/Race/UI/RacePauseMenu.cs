@@ -1,0 +1,73 @@
+using UnityEngine;
+using Gasoline.Core;
+
+namespace Gasoline.UI
+{
+    /// <summary>
+    /// Pausa da corrida: botão na tela, voltar do Android (Esc) e saída do aplicativo.
+    /// Só vale para corrida local; com rede o tempo não pode parar.
+    /// </summary>
+    public class RacePauseMenu : MonoBehaviour
+    {
+        public GameObject pauseButton;
+        public GameObject panel;
+
+        private bool _over;
+
+        public bool Paused { get { return panel.activeSelf; } }
+
+        private void OnEnable()
+        {
+            RaceSignals.PhaseChanged += OnPhaseChanged;
+        }
+
+        private void OnDisable()
+        {
+            RaceSignals.PhaseChanged -= OnPhaseChanged;
+            SetPaused(false);
+        }
+
+        private void Start()
+        {
+            SetPaused(false);
+        }
+
+        private void Update()
+        {
+            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            if (Paused) Resume();
+            else Pause();
+        }
+
+        // atender uma ligação ou trocar de aplicativo não pode custar a corrida
+        private void OnApplicationPause(bool leaving)
+        {
+            if (leaving) Pause();
+        }
+
+        public void Pause()
+        {
+            if (!_over) SetPaused(true);
+        }
+
+        public void Resume()
+        {
+            SetPaused(false);
+        }
+
+        private void SetPaused(bool paused)
+        {
+            if (panel != null) panel.SetActive(paused);
+            if (pauseButton != null) pauseButton.SetActive(!paused && !_over);
+            Time.timeScale = paused ? 0f : 1f;
+            AudioListener.pause = paused;
+        }
+
+        private void OnPhaseChanged(string from, string to)
+        {
+            if (to != RacePhase.Finished && to != RacePhase.Results) return;
+            _over = true;
+            SetPaused(false);
+        }
+    }
+}

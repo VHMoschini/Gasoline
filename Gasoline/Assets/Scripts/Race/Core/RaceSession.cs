@@ -69,5 +69,6 @@ namespace Gasoline.Core
         public float totalTime;
         public float bestLap;
         public bool isPlayer;
+        public bool finished;
     }
 }

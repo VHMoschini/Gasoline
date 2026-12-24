@@ -78,13 +78,81 @@ public class CarPhysics : MonoBehaviour
     [Tooltip("1 = normal. Óleo/grama reduzem a aderência.")]
     public float gripMultiplier = 1f;
 
-    /// <summary>Velocidade máxima já com os modificadores de pista aplicados.</summary>
-    public float EffectiveMaxSpeed { get { return MaxSpeed * Mathf.Max(0.1f, speedBoostMultiplier); } }
+    /// <summary>
+    /// Boost do medidor (1 = desligado). Canal separado de speedBoostMultiplier de propósito: só o
+    /// CarBoost escreve aqui, então zona de superfície e boost pad não "salvam" o boost por engano.
+    /// </summary>
+    [System.NonSerialized] public float nitroMultiplier = 1f;
+
+    /// <summary>Multiplicador final de velocidade: pista e medidor não se somam, vale o maior.</summary>
+    public float SpeedMultiplier
+    {
+        get
+        {
+            return nitroMultiplier > 1.001f && speedBoostMultiplier >= 1f
+                ? Mathf.Max(speedBoostMultiplier, nitroMultiplier)
+                : speedBoostMultiplier * nitroMultiplier;
+        }
+    }
+
+    /// <summary>Velocidade máxima já com os modificadores de pista e o boost aplicados.</summary>
+    public float EffectiveMaxSpeed { get { return MaxSpeed * Mathf.Max(0.1f, SpeedMultiplier); } }
     private Vector3 origin;
+
+    [Header("Aderência e drift (modo Velocity)")]
+    [Tooltip("Liga a aderência lateral e o estado de drift. Desligado = física antiga (o carro desliza em toda curva).")]
+    public bool arcadeHandling = true;
+    [Tooltip("Aderência normal: quanto do deslize lateral some por segundo. Maior = mais preso ao chão.")]
+    public float gripRate = 7f;
+    [Tooltip("Aderência durante o drift. Menor = a traseira abre mais.")]
+    public float driftGripRate = 2.2f;
+    [Tooltip("Força do volante fora do drift (1 = a do campo turn).")]
+    [Range(0.2f, 1.5f)] public float gripSteer = 0.6f;
+    [Tooltip("Força do volante durante o drift.")]
+    [Range(0.2f, 1.5f)] public float driftSteer = 0.9f;
+    [Tooltip("Quanto da velocidade lateral perdida volta como velocidade para a frente no drift. Mantém o embalo.")]
+    [Range(0f, 1f)] public float driftCarry = 0.6f;
+    [Tooltip("Velocidade que o carro busca com o drift aberto (fração da máxima).")]
+    [Range(0.4f, 1f)] public float driftSpeed = 0.75f;
+    [Tooltip("Volante a partir do qual a curva vira drift sozinha (o celular não tem botão de freio de mão).")]
+    [Range(0.5f, 1f)] public float driftSteerThreshold = 0.85f;
+    [Tooltip("Tempo (s) de volante cheio até o drift começar sem freio de mão.")]
+    public float driftSteerDelay = 0.3f;
+    [Tooltip("Velocidade mínima (m/s) para entrar em drift.")]
+    public float driftMinSpeed = 16f;
+    [Tooltip("Quão rápido a aderência cai ao entrar e volta ao sair do drift (por segundo).")]
+    public float driftBlendIn = 5f, driftBlendOut = 2.5f;
+    [Tooltip("Freio com a ré cheia (m/s²).")]
+    public float brakeDecel = 45f;
+
+    private float _driftBlend, _fullSteerTime;
+
+    /// <summary>O carro está em drift (freio de mão com volante, ou volante cheio sustentado).</summary>
+    public bool IsDrifting { get; private set; }
+
     public bool canMove = false;
     
     [Header("Debug")]
     public bool showDebugLogs = false;
+
+    private PhysicsMaterial _ownFriction;
+
+    private void Awake()
+    {
+        // Uma cópia do atrito por carro. Antes todos escreviam no mesmo asset: um carro
+        // deslizando mudava a aderência dos outros (e o arquivo no disco).
+        if (frictionMaterial == null || rb == null) return;
+        PhysicsMaterial shared = frictionMaterial;
+        _ownFriction = Instantiate(shared);
+        foreach (Collider c in rb.GetComponents<Collider>())
+            if (c.sharedMaterial == shared) c.sharedMaterial = _ownFriction;
+        frictionMaterial = _ownFriction;
+    }
+
+    private void OnDestroy()
+    {
+        if (_ownFriction != null) Destroy(_ownFriction);
+    }
 
     private void Start()
     {
@@ -185,11 +253,21 @@ public class CarPhysics : MonoBehaviour
         }
 
 
-        if (grounded())
+        bool onGround = grounded();
+        bool arcade = arcadeHandling && movementMode == MovementMode.Velocity;
+        if (arcade) UpdateDrift(onGround);
+
+        if (onGround)
         {
 
             float sign = Mathf.Sign(carVelocity.z);
             float TurnMultiplyer = turnCurve.Evaluate(carVelocity.magnitude / MaxSpeed);
+            if (arcade)
+            {
+                // devagar o volante vira por inteiro (manobra, sair do muro)
+                float gripped = Mathf.Lerp(1f, gripSteer, Mathf.InverseLerp(8f, 25f, carVelocity.magnitude));
+                TurnMultiplyer *= Mathf.Lerp(gripped, driftSteer, _driftBlend);
+            }
             if (verticalInput > 0.1f || carVelocity.z > 1)
             {
                 carBody.AddTorque(Vector3.up * horizontalInput * sign * turn * 100 * TurnMultiplyer);
@@ -200,7 +278,8 @@ public class CarPhysics : MonoBehaviour
             }
 
 
-            if (handbrakeInput > 0.1f)
+            // na física nova o freio de mão não trava a esfera (isso matava a velocidade)
+            if (handbrakeInput > 0.1f && !arcade)
             {
                 rb.constraints = RigidbodyConstraints.FreezeRotationX;
             }
@@ -211,7 +290,11 @@ public class CarPhysics : MonoBehaviour
 
 
 
-            if (movementMode == MovementMode.AngularVelocity)
+            if (arcade)
+            {
+                ApplyArcadeForces(Time.fixedDeltaTime);
+            }
+            else if (movementMode == MovementMode.AngularVelocity)
             {
                 if (Mathf.Abs(verticalInput) > 0.1f)
                 {
@@ -244,6 +327,89 @@ public class CarPhysics : MonoBehaviour
         }
 
     }
+
+    private void UpdateDrift(bool onGround)
+    {
+        float dt = Time.fixedDeltaTime;
+        float steer = Mathf.Abs(horizontalInput);
+        bool handbrake = handbrakeInput > 0.1f;
+        bool fastEnough = carVelocity.z > driftMinSpeed;
+
+        _fullSteerTime = steer >= driftSteerThreshold && fastEnough ? _fullSteerTime + dt : 0f;
+
+        if (!IsDrifting)
+        {
+            IsDrifting = onGround && fastEnough &&
+                         ((handbrake && steer > 0.2f) || _fullSteerTime >= driftSteerDelay);
+        }
+        else
+        {
+            // Sai quando o jogador alivia o volante, ou quando o carro já perdeu o embalo.
+            // No ar o estado fica como está.
+            bool released = steer < 0.35f && !handbrake;
+            bool tooSlow = carVelocity.magnitude < driftMinSpeed * 0.6f;
+            if (onGround && (released || tooSlow)) IsDrifting = false;
+        }
+
+        _driftBlend = Mathf.MoveTowards(_driftBlend, IsDrifting ? 1f : 0f,
+                                        (IsDrifting ? driftBlendIn : driftBlendOut) * dt);
+    }
+
+    /// <summary>
+    /// Separa a velocidade em frente e lado: a frente obedece ao acelerador e ao freio, o lado
+    /// é segurado pela aderência. A mesma variação vai para a esfera e para a carroceria, que
+    /// têm a mesma massa e são ligadas por uma junta, para a junta não consumir metade dela.
+    /// </summary>
+    private void ApplyArcadeForces(float dt)
+    {
+        Transform body = carBody.transform;
+        Vector3 local = body.InverseTransformDirection(rb.linearVelocity);
+        Vector3 delta = Vector3.zero;
+
+        // lado
+        float grip = Mathf.Lerp(gripRate, driftGripRate, _driftBlend) * Mathf.Max(0.05f, gripMultiplier);
+        delta.x = -local.x * (1f - Mathf.Exp(-grip * dt));
+
+        // frente
+        bool handbrake = handbrakeInput > 0.1f;
+        float accelRate = accelaration / 20f;
+        float topSpeed = EffectiveMaxSpeed * Mathf.Lerp(1f, driftSpeed, _driftBlend);
+        if (verticalInput > 0.1f)
+        {
+            if (local.z < -1f)
+                delta.z = brakeDecel * dt;
+            else
+                delta.z = (verticalInput * topSpeed - local.z) * accelRate * dt;
+
+            // o drift troca velocidade lateral por velocidade para a frente, sem passar do teto
+            if (_driftBlend > 0f && local.z > 0f && local.z < topSpeed)
+            {
+                float lost = Mathf.Abs(local.x) - Mathf.Abs(local.x + delta.x);
+                delta.z += lost * driftCarry * _driftBlend;
+            }
+        }
+        else if (verticalInput < -0.1f)
+        {
+            if (local.z > 1f)
+                delta.z = -Mathf.Min(local.z, brakeDecel * -verticalInput * dt);
+            else
+                delta.z = (verticalInput * MaxSpeed * 0.35f - local.z) * accelRate * 2.5f * dt;
+        }
+
+        // freio de mão sem drift (reto ou sem acelerador) é só um freio mais fraco
+        if (handbrake && (!IsDrifting || verticalInput < 0.1f))
+            delta.z = -Mathf.Clamp(local.z, -brakeDecel * 0.6f * dt, brakeDecel * 0.6f * dt);
+
+        // Acelerando, segura o carro no chão nas cristas (igual à física antiga). Com boost
+        // não segura: é o que deixa a rampa da Rodovia virar salto na velocidade menor.
+        if (Mathf.Abs(verticalInput) > 0.1f && speedBoostMultiplier < 1.05f)
+            delta.y = -local.y * accelRate * dt;
+
+        Vector3 change = body.TransformDirection(delta);
+        rb.AddForce(change, ForceMode.VelocityChange);
+        carBody.AddForce(change, ForceMode.VelocityChange);
+    }
+
     public void Visuals()
     {
         foreach (Transform FW in FrontWheels)

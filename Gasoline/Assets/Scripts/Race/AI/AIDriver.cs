@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Gasoline.Core;
 using Gasoline.Track;
@@ -80,6 +81,7 @@ namespace Gasoline.AI
             RaceSignals.RaceStarted += OnRaceStarted;
             RaceSignals.RaceEnded += OnRaceEnded;
             RaceSignals.RouteStateChanged += OnRouteChanged;
+            RaceSignals.ParticipantRespawned += OnRespawned;
         }
 
         private void OnDisable()
@@ -87,6 +89,14 @@ namespace Gasoline.AI
             RaceSignals.RaceStarted -= OnRaceStarted;
             RaceSignals.RaceEnded -= OnRaceEnded;
             RaceSignals.RouteStateChanged -= OnRouteChanged;
+            RaceSignals.ParticipantRespawned -= OnRespawned;
+        }
+
+        private void OnRespawned(RaceParticipant who)
+        {
+            if (who != participant) return;
+            _committed = null;
+            _nodeHint = who.NodeHint;
         }
 
         private void OnRaceStarted() { _machine.Change(AIState.Racing); }
@@ -94,6 +104,7 @@ namespace Gasoline.AI
 
         private void OnRouteChanged(string routeId, bool open)
         {
+            if (_committed != null) return;   // termina o trecho antigo antes de olhar o novo
             // O caminho ativo mudou: reposiciona a dica de busca para não mirar num nó morto.
             if (track != null)
                 _nodeHint = track.ClosestActiveNode(transform.position, 0);
@@ -175,7 +186,7 @@ namespace Gasoline.AI
             toTarget.y = 0f;
 
             float angle = Vector3.SignedAngle(body.forward, toTarget, Vector3.up);
-            float steer = Mathf.Clamp(angle / 28f, -1f, 1f);
+            float steer = Mathf.Clamp(angle / 15f, -1f, 1f); // com aderência, o mesmo volante faz uma curva mais aberta que antes
 
             if (p != null && p.steerNoise > 0f)
                 steer += (Mathf.PerlinNoise(_noiseSeed, Time.time * 0.7f) - 0.5f) * 2f * p.steerNoise;
@@ -187,49 +198,143 @@ namespace Gasoline.AI
 
             float baseSpeed = car.MaxSpeed * (p != null ? p.speedMultiplier : 0.9f) * _speedScale;
             float targetSpeed = baseSpeed * cornerFactor;
+
+            // Teto pelo RAIO real da curva à frente. A curvatura por nó (ângulo / 35°)
+            // quase não enxerga curva de drift com nós a 7 m: numa curva de R 45 m a
+            // IA chegava a ~75 m/s, onde o carro só faz ~55 m/s, e batia no muro.
+            float scan = Mathf.Max(40f, (speedKmh / 3.6f) * 0.9f);
+            float radius = SampleMinRadiusAhead(scan);
+            // Só aproveita o boost com pista aberta à frente; senão chega na curva rápido demais.
+            _openRoad = SampleMinRadiusAhead(110f) > 90f;
+            float boost = car.SpeedMultiplier > 1.05f && _openRoad ? car.SpeedMultiplier : 1f;
+            targetSpeed *= boost;
+            float cornerCap = SpeedLimitAhead(0.75f + 0.25f * Mathf.Clamp01(confidence), boost);
+            targetSpeed = Mathf.Min(targetSpeed, cornerCap * _speedScale);
             if (_mistakeTimer > 0f) targetSpeed *= 0.6f;
             debugTargetSpeed = targetSpeed;
 
             float currentSpeed = speedKmh / 3.6f;
             float throttle;
             if (currentSpeed < targetSpeed - 1f) throttle = 1f;
-            else if (currentSpeed > targetSpeed + 3f) throttle = -0.35f;
+            else if (currentSpeed > targetSpeed + 3f) throttle = -0.8f; // o freio agora é progressivo (CarPhysics.brakeDecel)
             else throttle = 0.25f;
 
             // Drift assistido em curvas muito fechadas
             float handbrake = 0f;
             if (p != null && Mathf.Abs(angle) > p.driftAngle && currentSpeed > targetSpeed * 0.8f)
                 handbrake = 1f;
+            // Com a aderência nova a IA faria toda curva "nos trilhos": nas de raio de drift
+            // ela provoca a traseira, como o jogador.
+            if (p != null && throttle > 0f && radius < 45f && Mathf.Abs(angle) > 14f && currentSpeed > 20f)
+                handbrake = 1f;
 
             _input.Set(steer, throttle, handbrake);
+            _input.boost = WantsBoost(throttle, angle);
+        }
+
+        // ------------------------------------------------------------------
+        // Boost do medidor (só existe se o mapa tiver um BoostCombat)
+        // ------------------------------------------------------------------
+
+        private Gasoline.Combat.CarBoost _boostMeter;
+        private bool _openRoad;
+
+        private bool WantsBoost(float throttle, float angle)
+        {
+            if (_boostMeter == null) _boostMeter = GetComponent<Gasoline.Combat.CarBoost>();
+            if (_boostMeter == null || !_boostMeter.AIMayBoost) return false;
+            if (!_openRoad || throttle < 1f || Mathf.Abs(angle) > 10f) return false;
+            // depois de começar, gasta até o fim da reta
+            return _boostMeter.Active || _boostMeter.Meter >= _boostMeter.Config.aiUseMeter;
+        }
+
+        // ------------------------------------------------------------------
+        // Caminho: o traçado ativo, ou o trecho antigo que a IA já não consegue evitar
+        // ------------------------------------------------------------------
+
+        private List<TrackNode> _committed;
+        private int _committedEnd;
+
+        /// <summary>
+        /// Segue um traçado copiado antes de uma rota fechar, até o nó <paramref name="endIndex"/>
+        /// dele. Para quem já passou da bifurcação (ou vai passar antes da queda) não dar meia-volta.
+        /// </summary>
+        public void CommitToPath(List<TrackNode> path, int endIndex)
+        {
+            if (path == null || path.Count == 0) return;
+            _committed = path;
+            _committedEnd = endIndex;
+            _nodeHint = 0;
+            float best = float.MaxValue;
+            for (int i = 0; i < path.Count; i++)
+            {
+                float d = (path[i].position - Body.position).sqrMagnitude;
+                if (d < best) { best = d; _nodeHint = i; }
+            }
+        }
+
+        public bool IsCommitted { get { return _committed != null; } }
+
+        private int PathWrap(int index)
+        {
+            if (_committed == null) return track.WrapIndex(index);
+            int n = _committed.Count;
+            return ((index % n) + n) % n;
+        }
+
+        private TrackNode PathNode(int index)
+        {
+            return _committed == null ? track.GetActiveNode(index) : _committed[PathWrap(index)];
+        }
+
+        private int PathClosest()
+        {
+            if (_committed == null) return track.ClosestActiveNode(Body.position, _nodeHint);
+
+            int best = _nodeHint;
+            float bestDist = float.MaxValue;
+            for (int offset = -6; offset <= 24; offset++)
+            {
+                int idx = PathWrap(_nodeHint + offset);
+                float d = (_committed[idx].position - Body.position).sqrMagnitude;
+                if (d < bestDist) { bestDist = d; best = idx; }
+            }
+            int past = PathWrap(best - _committedEnd);
+            if (past < _committed.Count / 2)
+            {
+                _committed = null;
+                best = track.ClosestActiveNodeFull(Body.position);
+                _nodeHint = best;
+            }
+            return best;
         }
 
         private float _avoidSide = 1f;
 
         private Vector3 ComputeAim(float lookAhead)
         {
-            int idx = track.ClosestActiveNode(Body.position, _nodeHint);
+            int idx = PathClosest();
             _nodeHint = idx;
 
             float walked = 0f;
             int cursor = idx;
             while (walked < lookAhead)
             {
-                int next = track.WrapIndex(cursor + 1);
-                walked += Vector3.Distance(track.GetActiveNode(cursor).position,
-                                           track.GetActiveNode(next).position);
+                int next = PathWrap(cursor + 1);
+                walked += Vector3.Distance(PathNode(cursor).position,
+                                           PathNode(next).position);
                 cursor = next;
                 if (walked > lookAhead + 200f) break;
             }
 
-            TrackNode node = track.GetActiveNode(cursor);
+            TrackNode node = PathNode(cursor);
             float clamped = Mathf.Clamp(_lateralOffset, -0.75f, 0.75f);
             return node.PointAt(clamped);
         }
 
         private float SampleCurvatureAhead(float distance)
         {
-            int idx = track.ClosestActiveNode(Body.position, _nodeHint);
+            int idx = PathClosest();
             float walked = 0f;
             int cursor = idx;
             float worst = 0f;
@@ -237,15 +342,97 @@ namespace Gasoline.AI
 
             while (walked < distance * 1.6f && guard++ < 64)
             {
-                TrackNode n = track.GetActiveNode(cursor);
+                TrackNode n = PathNode(cursor);
                 if (n.curvature > worst) worst = n.curvature;
 
-                int next = track.WrapIndex(cursor + 1);
-                walked += Vector3.Distance(n.position, track.GetActiveNode(next).position);
+                int next = PathWrap(cursor + 1);
+                walked += Vector3.Distance(n.position, PathNode(next).position);
                 cursor = next;
             }
 
             return worst;
+        }
+
+        // Velocidade de regime em curva (m/s) por raio (m), medida em play mode com o
+        // Hatchback (MaxSpeed 70). Ver Assets/Docs/METRICAS_CARRO.md. Escala com MaxSpeed.
+        private static readonly float[] RadiusTable = { 0f, 8f, 13f, 20f, 30f, 55f, 90f, 320f, 600f };
+        private static readonly float[] SpeedTable = { 16f, 20f, 29f, 37f, 44f, 52f, 55f, 58f, 60f };
+
+        private float CornerSpeedForRadius(float radius)
+        {
+            float scale = car != null ? car.MaxSpeed / 70f : 1f;
+            if (radius >= RadiusTable[RadiusTable.Length - 1]) return SpeedTable[SpeedTable.Length - 1] * scale;
+            for (int i = 1; i < RadiusTable.Length; i++)
+            {
+                if (radius <= RadiusTable[i])
+                {
+                    float t = Mathf.InverseLerp(RadiusTable[i - 1], RadiusTable[i], radius);
+                    return Mathf.Lerp(SpeedTable[i - 1], SpeedTable[i], t) * scale;
+                }
+            }
+            return SpeedTable[SpeedTable.Length - 1] * scale;
+        }
+
+        // Freada (m/s²) com que a IA planeja a entrada das curvas. Fica abaixo do que o carro
+        // consegue (CarPhysics.brakeDecel x 0,8), para sobrar margem.
+        private const float PlannedBraking = 24f;
+
+        /// <summary>
+        /// Velocidade máxima agora para ainda conseguir frear até a velocidade de cada curva
+        /// à frente: v² = vCurva² + 2·a·distância.
+        /// </summary>
+        private float SpeedLimitAhead(float cornerScale, float boost)
+        {
+            float limit = float.MaxValue;
+            float walked = 0f;
+            int cursor = PathClosest();
+            int guard = 0;
+
+            while (walked < 140f && guard++ < 80)
+            {
+                float radius = RadiusAt(cursor);
+                float corner = CornerSpeedForRadius(radius) * cornerScale;
+                if (radius > 90f) corner *= boost;
+                limit = Mathf.Min(limit, Mathf.Sqrt(corner * corner + 2f * PlannedBraking * walked));
+
+                int next = PathWrap(cursor + 1);
+                walked += Vector3.Distance(PathNode(cursor).position, PathNode(next).position);
+                cursor = next;
+            }
+            return limit;
+        }
+
+        /// <summary>Raio (m) do traçado num nó, pela circunferência que passa por 3 pontos.</summary>
+        private float RadiusAt(int index)
+        {
+            Vector3 a = PathNode(index - 2).position;
+            Vector3 b = PathNode(index).position;
+            Vector3 c = PathNode(index + 2).position;
+            a.y = b.y = c.y = 0f;
+
+            float area2 = Vector3.Cross(b - a, c - a).magnitude; // 2x área
+            if (area2 <= 0.001f) return 9999f;
+            return Vector3.Distance(a, b) * Vector3.Distance(b, c) * Vector3.Distance(c, a) / (2f * area2);
+        }
+
+        /// <summary>Menor raio (m) do traçado ativo nos próximos metros, por circunferência de 3 pontos.</summary>
+        private float SampleMinRadiusAhead(float distance)
+        {
+            int idx = PathClosest();
+            float walked = 0f;
+            float best = 9999f;
+            int cursor = idx;
+            int guard = 0;
+
+            while (walked < distance && guard++ < 80)
+            {
+                best = Mathf.Min(best, RadiusAt(cursor));
+
+                int next = PathWrap(cursor + 1);
+                walked += Vector3.Distance(PathNode(cursor).position, PathNode(next).position);
+                cursor = next;
+            }
+            return best;
         }
 
         private void UpdateMistake(float dt)
@@ -291,8 +478,10 @@ namespace Gasoline.AI
 
             if (Physics.SphereCast(origin, 1.1f, body.forward, out hit, profile.avoidDistance))
             {
-                if (hit.collider.GetComponentInParent<RaceParticipant>() == participant)
-                    return false;
+                RaceParticipant other = hit.collider.GetComponentInParent<RaceParticipant>();
+                if (other == participant) return false;
+                // com boost de ataque o carro da frente vira alvo, não obstáculo
+                if (other != null && _boostMeter != null && _boostMeter.Armed) return false;
 
                 // desvia para o lado com mais espaço
                 float side = Vector3.Dot(body.right, hit.point - origin);

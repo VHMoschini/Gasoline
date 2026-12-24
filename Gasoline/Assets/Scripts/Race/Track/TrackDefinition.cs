@@ -214,9 +214,14 @@ namespace Gasoline.Track
             for (int offset = -6; offset <= window; offset++)
             {
                 int idx = WrapIndex(hint + offset);
-                float d = (_active[idx].position - position).sqrMagnitude;
+                // altura pesa mais: na espiral do Neon Touge o andar de cima cabe na janela e
+                // o carro perto da mureta "pulava" de andar
+                Vector3 delta = _active[idx].position - position;
+                delta.y *= 3f;
+                float d = delta.sqrMagnitude;
                 if (d < bestDist) { bestDist = d; best = idx; }
             }
+            bestDist = (_active[best].position - position).sqrMagnitude;
 
             // se ficou muito longe, varre tudo (respawn, teleporte, início da corrida)
             if (bestDist > 2500f)
@@ -247,6 +252,38 @@ namespace Gasoline.Track
             float t = segLen > 0.001f ? Mathf.Clamp01(Vector3.Dot(position - a.position, seg / segLen) / segLen) : 0f;
 
             return Mathf.Clamp01((a.distance + t * segLen) / _activeLength);
+        }
+
+        /// <summary>
+        /// Nó ativo mais próximo de um ponto, varrendo o caminho inteiro (sem dica).
+        /// Use para pontos fixos do cenário (o nó de um evento), não por quadro para carros.
+        /// </summary>
+        public int ClosestActiveNodeFull(Vector3 position)
+        {
+            int best = 0;
+            float bestDist = float.MaxValue;
+            for (int idx = 0; idx < _active.Count; idx++)
+            {
+                float d = (_active[idx].position - position).sqrMagnitude;
+                if (d < bestDist) { bestDist = d; best = idx; }
+            }
+            return best;
+        }
+
+        /// <summary>Fração 0..1 do caminho ativo em que fica o nó ativo de índice <paramref name="index"/>.</summary>
+        public float ActiveNodeFraction(int index)
+        {
+            if (_active.Count == 0) return 0f;
+            return Mathf.Clamp01(GetActiveNode(index).distance / _activeLength);
+        }
+
+        /// <summary>
+        /// Metros, ao longo do caminho ativo, de <paramref name="fromFraction"/> até
+        /// <paramref name="toFraction"/> andando para a frente (dá a volta na linha de chegada).
+        /// </summary>
+        public float DistanceAhead(float fromFraction, float toFraction)
+        {
+            return Mathf.Repeat(toFraction - fromFraction, 1f) * _activeLength;
         }
 
         /// <summary>Pose do slot de grid. Cai para o nó inicial quando não há slots.</summary>

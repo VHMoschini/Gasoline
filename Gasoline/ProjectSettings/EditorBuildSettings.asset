@@ -12,16 +12,28 @@ EditorBuildSettings:
     path: Assets/Scenes/Garage.unity
     guid: e87ce68dbb1398e4e8ae73f05515804e
   - enabled: 1
+    path: Assets/Scenes/StageSelect.unity
+    guid: ca9b2eaf755a99e4d8acf376c54884af
+  - enabled: 0
     path: Assets/Scenes/Map.unity
     guid: 78b3d38cc56282542b2dc2ea46acf349
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/GS_Map_01_Downtown.unity
     guid: c4c478929ab4b3743bd66d889aa7f790
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/GS_Map_02_Harbor.unity
     guid: 6d6373bbbc21b254982f34e855457a50
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/GS_Map_03_Overpass.unity
     guid: 785f51f020741a7409e8ce95770aea8f
+  - enabled: 0
+    path: Assets/Scenes/GS_Demo.unity
+    guid: 7445898464228eb4f85b1e54cdd166c3
+  - enabled: 1
+    path: Assets/Scenes/GS_Map_04_NeonTouge.unity
+    guid: ee308b8253109ce4c8621e41105f1aae
+  - enabled: 0
+    path: Assets/Scenes/GS_Map_05_IlhaVulcao.unity
+    guid: 6a72c0d84d795bb44ba700b1a57d1b69
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

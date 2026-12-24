@@ -24,6 +24,7 @@ public class CarrouselComponent : MonoBehaviour
 
     [Space(10)]
     [SerializeField] private GameObject signTag;
+    [SerializeField] private GameObject buyButton;
     [SerializeField] internal List<Item> items;
     [SerializeField] internal bool isStore = false;
     private int selectedItemIndex;
@@ -51,23 +52,40 @@ public class CarrouselComponent : MonoBehaviour
             RollItems(direction.RIGHT);
         }
 
-        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.End)  && isStore)
+        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.End))
         {
-            int i = items.FindIndex(x => x.data == GetSelectedItem().data);
-            Item item = new Item { data = items[i].data, acquired = true };
-            items[i] = item;
-
-            PlayerDatabase.AddInventory(items[i].data);
-
-            signTag.SetActive(true);
-            InitializeItems(items, carrouselItems);
-
+            BuySelected();
         }
     }
 
     #endregion
 
     #region [ METHODS ]
+
+    /// <summary>Compra o item do meio (Enter no teclado, botão COMPRAR no toque).</summary>
+    public void BuySelected()
+    {
+        if (!isStore || carrouselItems == null || carrouselItems.Count == 0) return;
+
+        ItemData data = GetSelectedItem().data;
+        int i = items.FindIndex(x => x.data == data);
+        if (i < 0 || items[i].acquired) return;
+
+        items[i] = new Item { data = data, acquired = true };
+        PlayerDatabase.AddInventory(data);
+
+        // marca todas as cópias do item no carrossel sem mudar o que está no meio
+        foreach (var c in carrouselItems)
+            if (c.itemConfig.data == data) c.itemConfig.acquired = true;
+
+        ShowAcquired(true);
+    }
+
+    private void ShowAcquired(bool acquired)
+    {
+        signTag.SetActive(acquired);
+        if (buyButton != null) buyButton.SetActive(!acquired);
+    }
 
     private void CreateItems()
     {
@@ -102,7 +120,7 @@ public class CarrouselComponent : MonoBehaviour
             var i = GetSelectedItem();
             instantiator.instantiate(i.data.showcaseObj);
 
-            signTag.SetActive(i.acquired);
+            ShowAcquired(i.acquired);
         }
 
     }
@@ -190,7 +208,7 @@ public class CarrouselComponent : MonoBehaviour
             var i = GetSelectedItem();
             instantiator.instantiate(i.data.showcaseObj);
 
-            signTag.SetActive(i.acquired);
+            ShowAcquired(i.acquired);
 
         }
 

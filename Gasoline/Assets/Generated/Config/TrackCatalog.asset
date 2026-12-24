@@ -40,3 +40,21 @@ MonoBehaviour:
     signatureEvent: "Caminh\xE3o-tanque explode e cai a tempestade"
     recommendedLaps: 3
     unlocked: 1
+  - trackId: neontouge
+    displayName: Neon Touge
+    sceneName: GS_Map_04_NeonTouge
+    description: "T\xF3quio \xE0 noite: avenida de neon, espiral da garagem, via
+      expressa e descida de touge."
+    preview: {fileID: 21300000, guid: ef2b62cdfb6753740a5cb529ba33c328, type: 3}
+    signatureEvent: A torre de letreiros fecha o cruzamento
+    recommendedLaps: 3
+    unlocked: 1
+  - trackId: ilhavulcao
+    displayName: "Ilha do Vulc\xE3o"
+    sceneName: GS_Map_05_IlhaVulcao
+    description: "Ilha tropical: praia, selva, salto na encosta do vulc\xE3o e p\xEDer
+      com caranguejo gigante."
+    preview: {fileID: 0}
+    signatureEvent: "O vulc\xE3o acorda e o atalho passa por dentro dele"
+    recommendedLaps: 3
+    unlocked: 1

@@ -28,6 +28,16 @@ namespace Gasoline.Core
         [Tooltip("Aplica as escolhas feitas no menu (RaceSession) por cima do RaceConfig.")]
         public bool applySessionOverrides = true;
 
+        [Header("Segurança (respawn)")]
+        [Tooltip("Raio (m) que o carro precisa sair em 'stuckSeconds' para não contar como travado.")]
+        public float stuckRadius = 4f;
+        [Tooltip("Metros além da borda da pista que já contam como fora dela.")]
+        public float offTrackMargin = 7f;
+        [Tooltip("Metros abaixo do traçado que contam como queda (viaduto).")]
+        public float offTrackDrop = 5f;
+        [Tooltip("Segundos fora da pista antes do respawn. 0 desliga.")]
+        public float offTrackSeconds = 2f;
+
         [Header("Estado (somente leitura)")]
         [SerializeField] private string currentPhase;
         [SerializeField] private int currentLapOfLeader;
@@ -36,6 +46,8 @@ namespace Gasoline.Core
         private readonly List<RaceParticipant> _participants = new List<RaceParticipant>();
         private readonly List<RaceParticipant> _sortBuffer = new List<RaceParticipant>();
         private readonly Dictionary<RaceParticipant, float> _stuckTimers = new Dictionary<RaceParticipant, float>();
+        private readonly Dictionary<RaceParticipant, Vector3> _stuckAnchors = new Dictionary<RaceParticipant, Vector3>();
+        private readonly Dictionary<RaceParticipant, float> _offTrackTimers = new Dictionary<RaceParticipant, float>();
 
         private StateMachine<RaceDirector> _machine;
         private int _finishedCount;
@@ -69,6 +81,27 @@ namespace Gasoline.Core
                     }
                 }
                 return _localPlayer;
+            }
+        }
+
+        /// <summary>
+        /// Líder entre os carros que ainda correm: o de maior <see cref="RaceParticipant.Progress"/>
+        /// (volta + fração do traçado). Quem já terminou não conta, então na última volta o
+        /// "líder" passa a ser o primeiro que ainda está na pista. Null se não houver ninguém.
+        /// Usado pelos gatilhos de evento com alvo = líder (todos veem o mesmo momento).
+        /// </summary>
+        public RaceParticipant Leader
+        {
+            get
+            {
+                RaceParticipant best = null;
+                for (int i = 0; i < _participants.Count; i++)
+                {
+                    RaceParticipant p = _participants[i];
+                    if (p == null || p.finished) continue;
+                    if (best == null || p.Progress > best.Progress) best = p;
+                }
+                return best;
             }
         }
 
@@ -215,6 +248,8 @@ namespace Gasoline.Core
             if (_participants.Remove(participant))
             {
                 _stuckTimers.Remove(participant);
+                _stuckAnchors.Remove(participant);
+                _offTrackTimers.Remove(participant);
                 if (_localPlayer == participant) _localPlayer = null;
                 RaceSignals.RaiseParticipantUnregistered(participant);
             }
@@ -299,6 +334,14 @@ namespace Gasoline.Core
                 RaceParticipant p = _participants[i];
                 if (p == null || p.finished) continue;
 
+                if (Time.time < p.safetyGraceUntil)
+                {
+                    _stuckTimers[p] = 0f;
+                    _offTrackTimers[p] = 0f;
+                    _stuckAnchors[p] = p.transform.position;
+                    continue;
+                }
+
                 if (p.transform.position.y < killY)
                 {
                     p.Respawn();
@@ -306,20 +349,60 @@ namespace Gasoline.Core
                     continue;
                 }
 
+                // Travado: mede deslocamento numa janela, não a velocidade instantânea.
+                // Carro preso num muro/árvore com acelerador cheio treme acima de 3 km/h
+                // e zerava o timer antigo para sempre.
                 float timer;
                 _stuckTimers.TryGetValue(p, out timer);
+                Vector3 anchor;
+                if (!_stuckAnchors.TryGetValue(p, out anchor)) anchor = p.transform.position;
 
-                if (p.SpeedKmh < 3f) timer += dt;
-                else timer = 0f;
+                Vector3 moved = p.transform.position - anchor;
+                moved.y = 0f;
+                if (moved.sqrMagnitude > stuckRadius * stuckRadius)
+                {
+                    anchor = p.transform.position;
+                    timer = 0f;
+                }
+                else timer += dt;
 
-                if (timer >= stuckLimit)
+                // Fora da pista: longe do traçado ativo (passou do muro, caiu do viaduto).
+                float off;
+                _offTrackTimers.TryGetValue(p, out off);
+                // Sem chão = em cima de outro carro ou preso no cenário: o acelerador não age.
+                // Nenhum salto do jogo passa de 1,5 s, então 2 s sem chão também devolvem à pista.
+                if (IsOffTrack(p) || (p.car != null && !p.car.grounded())) off += dt;
+                else off = 0f;
+
+                if (timer >= stuckLimit || off >= offTrackSeconds)
                 {
                     p.Respawn();
                     timer = 0f;
+                    off = 0f;
+                    anchor = p.respawnPosition;
                 }
 
                 _stuckTimers[p] = timer;
+                _stuckAnchors[p] = anchor;
+                _offTrackTimers[p] = off;
             }
+        }
+
+        private bool IsOffTrack(RaceParticipant p)
+        {
+            if (track == null || track.ActiveNodeCount == 0 || offTrackSeconds <= 0f) return false;
+
+            Vector3 pos = p.transform.position;
+            TrackNode node = track.GetActiveNode(p.NodeHint);
+            Vector3 delta = pos - node.position;
+            float vertical = delta.y;
+            delta.y = 0f;
+            float lateral = Mathf.Abs(Vector3.Dot(delta, node.Right));
+
+            if (lateral > node.width * 0.5f + offTrackMargin) return true;
+            // embaixo do traçado (caiu de um viaduto, atravessou o asfalto)
+            if (vertical < -offTrackDrop) return true;
+            return false;
         }
 
         // ------------------------------------------------------------------
@@ -367,6 +450,7 @@ namespace Gasoline.Core
                 row.totalTime = p.totalTime;
                 row.bestLap = p.bestLapTime == float.MaxValue ? 0f : p.bestLapTime;
                 row.isPlayer = p.IsLocalPlayer;
+                row.finished = p.finished;
                 results.rows[i] = row;
 
                 if (row.isPlayer) results.playerPlace = row.place;

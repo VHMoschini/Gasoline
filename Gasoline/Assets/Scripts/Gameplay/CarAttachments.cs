@@ -13,7 +13,9 @@ public class CarAttachments : MonoBehaviour
     [SerializeField] private MeshRenderer Color_Insantiator;
 
 
-    void OnEnable()
+    // Start, e não OnEnable: o RaceSpawner desliga este componente nos rivais logo depois de
+    // criar o carro, para eles não saírem com a pintura e as peças do jogador.
+    void Start()
     {
         if (PlayerDatabase.GetEquipedItemsByType(SaveItem.ItemType.Bumper) != null)
         {

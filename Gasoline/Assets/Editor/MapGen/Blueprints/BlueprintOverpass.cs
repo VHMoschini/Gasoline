@@ -2,6 +2,7 @@ using UnityEngine;
 using Gasoline.Events;
 using Gasoline.MapFlow;
 using Gasoline.Track;
+using Gasoline.FX;
 
 namespace Gasoline.EditorTools
 {
@@ -78,7 +79,7 @@ namespace Gasoline.EditorTools
             bp.groundSize = 3000f;
 
             bp.boostPads.Add(0.10f);
-            bp.boostPads.Add(0.38f);
+            bp.boostPads.Add(0.46f);   // logo antes da crista: sem ele o carro não decola
             bp.boostPads.Add(0.64f);
             bp.boostPads.Add(0.90f);
 
@@ -416,6 +417,22 @@ namespace Gasoline.EditorTools
 
         // ------------------------------------------------------------------
 
+        /// <summary>Duração do telégrafo do tanque: o intervalo entre os gatilhos de telégrafo (~4,4 s) e de impacto (~2,2 s).</summary>
+        private const float TelegraphSeconds = 2.3f;
+
+        /// <summary>Fonte 3D de evento (o clipe fica vazio até existir o som).</summary>
+        private static AudioSource AddEventAudio(MapBuildContext ctx, string name, Vector3 pos, float maxDistance)
+        {
+            GameObject go = ctx.PlaceEmpty(name, pos + Vector3.up * 2f, Quaternion.identity, ctx.eventsRoot);
+            AudioSource a = go.AddComponent<AudioSource>();
+            a.playOnAwake = false;
+            a.spatialBlend = 1f;
+            a.rolloffMode = AudioRolloffMode.Linear;
+            a.minDistance = 20f;
+            a.maxDistance = maxDistance;
+            return a;
+        }
+
         private static void BuildEvents(MapBuildContext ctx)
         {
             MapBlueprint bp = ctx.blueprint;
@@ -488,27 +505,129 @@ namespace Gasoline.EditorTools
             blast.freezeChunksAfter = 10f;
             blast.chunks = tanker != null ? new Transform[] { tanker.transform } : new Transform[0];
 
-            GameObject fire = ctx.Place(MapBuilder.Racer("FX/FX_Bomb_01"),
-                                        blastCenter + Vector3.up * 1f, Quaternion.identity,
-                                        ctx.eventsRoot, 1f, "FX_Explosion");
-            if (fire != null)
+            // ---------- A explosão (tech art, E3 do TECHART_GAMEFEEL_EVENTOS.md) ----------
+            // Antes: revelava FX_Bomb_01, que é a MALHA da bomba de pickup, sem partícula,
+            // e tudo acontecia no mesmo quadro do aviso. Agora:
+            //   volta 2 (Armed): o tanque vaza e pega fogo, coluna de fumaça visível de longe;
+            //   líder a ~4,4 s do tanque: telégrafo de 2,3 s (labareda, tanque piscando
+            //   vermelho, anéis de perigo no asfalto onde o pórtico cai);
+            //   T0: bola de fogo, anel de choque, detritos, flash de luz SEM luz real,
+            //   tremor atenuado pela distância; o pórtico cai 0.5 s depois.
+            blast.cameraShakeStrength = 0f;   // o tremor agora vem do CameraImpulseAction
+            blast.delay = 0f;   // o impacto agora vem do Trigger_TankerBlast
+
+            GameObject tankerFire = MapFX.Place("FX_TankerFire", blastCenter + Vector3.up * 1.6f,
+                                                Quaternion.identity, ctx.eventsRoot, false);
+            GameObject explosionFx = MapFX.Place("FX_Explosion_Tanker", blastCenter + Vector3.up * 1.5f,
+                                                 Quaternion.identity, ctx.eventsRoot, false);
+
+            ActivateObjectsAction leak = ctx.NewAction<ActivateObjectsAction>("Action_TankerLeak");
+            leak.activate = tankerFire != null ? new GameObject[] { tankerFire } : new GameObject[0];
+
+            AnnounceAction warnLeak = ctx.NewAction<AnnounceAction>("Action_Announce_Leak");
+            warnLeak.eventId = "tanker_leak";
+            warnLeak.message = "CAMINHÃO-TANQUE PEGANDO FOGO NO SETOR OESTE!";
+            warnLeak.shakeStrength = 0f;
+
+            // telégrafo
+            Transform ringsRoot = ctx.PlaceEmpty("DangerRings", Vector3.zero, Quaternion.identity, ctx.eventsRoot).transform;
+            int gantryNode = ctx.NodeAt(0.79f);
+            GameObject ringGantry = MapFX.DangerRing(ctx.SidePoint(gantryNode, 0f, 0f), bp.roadWidth + 4f, ringsRoot, "DangerRing_Gantry");
+            GameObject ringBlast = MapFX.DangerRing(new Vector3(blastCenter.x, ctx.NodePos(blastNode).y, blastCenter.z), 22f, ringsRoot, "DangerRing_Blast");
+
+            TelegraphAction telegraph = ctx.NewAction<TelegraphAction>("Action_TankerTelegraph");
+            telegraph.duration = TelegraphSeconds;
+            telegraph.cameraFocus = epicenter.transform;
+            telegraph.cameraAssistExtra = 1.5f;
+            telegraph.markers = new GameObject[] { ringGantry, ringBlast };
+            telegraph.flashRenderers = tanker != null ? tanker.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+            Transform flare = tankerFire != null ? tankerFire.transform.Find("Flare_Telegraph") : null;
+            telegraph.playFX = flare != null ? new ParticleSystem[] { flare.GetComponent<ParticleSystem>() } : new ParticleSystem[0];
+
+            AnnounceAction warnBlast = ctx.NewAction<AnnounceAction>("Action_Announce_Warning");
+            warnBlast.eventId = "tanker_warning";
+            warnBlast.message = "O TANQUE VAI EXPLODIR! CUIDADO COM O PÓRTICO!";
+            warnBlast.shakeStrength = 0f;
+
+            AudioCueAction hiss = ctx.NewAction<AudioCueAction>("Action_Audio_PressureHiss");
+            hiss.source = AddEventAudio(ctx, "Audio_Tanker", blastCenter, 350f);
+            hiss.missingSoundNote = "chiado de pressão subindo de pitch, 2.5 s, 3D";
+
+            PlayFXAction boom = ctx.NewAction<PlayFXAction>("Action_ExplosionFX");
+            boom.fxRoot = explosionFx;
+            boom.delay = 0f;
+            boom.disableAfter = 7f;
+            if (explosionFx != null)
             {
-                fire.SetActive(false);
-                blast.revealObjects = new GameObject[] { fire };
+                Transform shock = explosionFx.transform.Find("ShockRing");
+                boom.lowTierDisable = shock != null ? new GameObject[] { shock.gameObject } : new GameObject[0];
             }
 
-            AnnounceAction warnBlast = ctx.NewAction<AnnounceAction>("Action_Announce_Explosion");
-            warnBlast.eventId = "tanker_blast";
-            warnBlast.message = "EXPLOSÃO NO SETOR OESTE! PISTA COM ENTULHO!";
-            warnBlast.shakeStrength = 1f;
+            LightPulseAction flash = ctx.NewAction<LightPulseAction>("Action_ExplosionFlash");
+            flash.sun = ctx.sun;
+            flash.delay = 0f;
+            flash.flashColor = new Color(1f, 0.55f, 0.2f);
+            flash.addIntensity = 1.3f;
+            flash.release = 0.5f;
+
+            CameraImpulseAction impulse = ctx.NewAction<CameraImpulseAction>("Action_ExplosionImpulse");
+            impulse.origin = epicenter.transform;
+            impulse.trauma = 1f;
+            impulse.radius = 320f;
+            impulse.duration = 1.4f;
+            impulse.delay = 0f;
+
+            AudioCueAction bang = ctx.NewAction<AudioCueAction>("Action_Audio_Explosion");
+            bang.source = hiss.source;
+            bang.delay = 0f;
+            bang.missingSoundNote = "explosão com cauda longa (3-4 s), 3D, rolloff até 600 m";
+
+            AnnounceAction afterBlast = ctx.NewAction<AnnounceAction>("Action_Announce_Explosion");
+            afterBlast.eventId = "tanker_blast";
+            afterBlast.message = "EXPLOSÃO NO SETOR OESTE! PISTA COM ENTULHO!";
+            afterBlast.shakeStrength = 0f;
+            afterBlast.delay = 0.2f;
+
+            if (gantryFall != null)
+            {
+                gantryFall.delay = 0.5f;
+                gantryFall.shakeStrength = 0.8f;
+            }
+            debris.delay = 0.4f;
+
+            // ---------- Gatilhos por distância no traçado (ver EVENTOS_DE_PISTA.md) ----------
+            // Antes: Clean->Armed quando o JOGADOR entrava na volta 2 e telégrafo por zona física
+            // (só jogador) em 0.55. Agora tudo pelo LÍDER, medido até o nó do tanque (0.77).
+            // Velocidade medida na descida do salto até o setor oeste: ~75 m/s.
+            //   AVISO     ~900 m antes (~12 s): o tanque pega fogo, coluna de fumaça;
+            //   TELÉGRAFO ~4,4 s antes: o líder está pousando do salto, o tanque fica à frente;
+            //   IMPACTO   ~2,2 s antes: explosão ~165 m à frente, pórtico cai 0,5 s depois.
+            Transform tankerPoint = ctx.EventPointOnNode("Event_TankerNode", blastNode);
+            TrackEventTrigger armTrigger = ctx.NewDistanceTrigger("Trigger_TankerArmed", "tanker_armed", 2, tankerPoint, 900f, 0f);
+            TrackEventTrigger approach = ctx.NewDistanceTrigger("Trigger_TankerTelegraph", "tanker_approach", 2, tankerPoint, 330f, 4.4f);
+            approach.actions.Add(warnBlast);
+            approach.actions.Add(telegraph);
+            approach.actions.Add(hiss);
+            TrackEventTrigger blastTrigger = ctx.NewDistanceTrigger("Trigger_TankerBlast", "tanker_detonate", 2, tankerPoint, 165f, 2.2f);
+
+            MapFX.AddPrewarm(ctx.systemsRoot, explosionFx);
 
             // ---------- A tempestade ----------
+            // Chuva presa à câmera (CameraAttachedFX): 150/400/800 partículas por perfil,
+            // em vez de um emissor parado num canto do mapa escalado 12x.
             GameObject rain = ctx.Place(MapBuilder.Racer("FX/FX_Rain_01"),
-                                        new Vector3(120f, 40f, 150f), Quaternion.identity,
+                                        Vector3.zero, Quaternion.identity,
                                         ctx.eventsRoot, 1f, "FX_Rain");
             if (rain != null)
             {
-                rain.transform.localScale = Vector3.one * 12f;
+                CameraAttachedFX attach = rain.AddComponent<CameraAttachedFX>();
+                attach.main = rain.GetComponent<ParticleSystem>();
+                Transform splash = rain.transform.Find("FX_Rain_SplashLayer_01");
+                if (splash != null)
+                {
+                    splash.localPosition = new Vector3(0f, -13.5f, 0f);
+                    attach.secondary = new ParticleSystem[] { splash.GetComponent<ParticleSystem>() };
+                }
                 rain.SetActive(false);
             }
 
@@ -531,19 +650,37 @@ namespace Gasoline.EditorTools
             // ---------- Fases ----------
             MapPhaseDefinition clean = ctx.mapStates.phases[0];
             clean.designerNotes = "Volta 1: pista seca e limpa. O jogador decora o salto.";
+            MapTransition toArmed = new MapTransition();
+            toArmed.condition = MapTransitionCondition.TrackEvent;
+            toArmed.eventId = "tanker_armed";
+            toArmed.toPhase = "Armed";
+            clean.transitions.Add(toArmed);
+
+            MapPhaseDefinition armed = new MapPhaseDefinition();
+            armed.id = "Armed";
+            armed.displayName = "Tanque em chamas";
+            armed.designerNotes = "Volta 2, líder a ~900 m do tanque: ele pega fogo (fumaça visível de longe). " +
+                                  "Trigger_TankerTelegraph (~4,4 s) faz o telégrafo; Trigger_TankerBlast (~2,2 s) explode.";
+            armed.gripMultiplier = 1f;
+            armed.enterActions.Add(leak);
+            armed.enterActions.Add(warnLeak);
             MapTransition toBlast = new MapTransition();
-            toBlast.condition = MapTransitionCondition.LapCompleted;
-            toBlast.value = 2f;   // ao ENTRAR na volta 2
+            toBlast.condition = MapTransitionCondition.TrackEvent;
+            toBlast.eventId = "tanker_detonate";
             toBlast.toPhase = "Explosion";
-            clean.transitions.Add(toBlast);
+            armed.transitions.Add(toBlast);
 
             MapPhaseDefinition explosion = new MapPhaseDefinition();
             explosion.id = "Explosion";
             explosion.displayName = "Explosão";
-            explosion.designerNotes = "Volta 2: o tanque explode, o pórtico cai e o entulho se espalha.";
+            explosion.designerNotes = "Impacto (Trigger_TankerBlast): o tanque explode, o pórtico cai e o entulho se espalha.";
             explosion.gripMultiplier = 1f;
-            explosion.enterActions.Add(warnBlast);
             explosion.enterActions.Add(blast);
+            explosion.enterActions.Add(boom);
+            explosion.enterActions.Add(flash);
+            explosion.enterActions.Add(impulse);
+            explosion.enterActions.Add(bang);
+            explosion.enterActions.Add(afterBlast);
             if (gantryFall != null) explosion.enterActions.Add(gantryFall);
             explosion.enterActions.Add(debris);
 
@@ -559,20 +696,43 @@ namespace Gasoline.EditorTools
             aftermath.designerNotes = "Entulho e fogo no setor oeste. Transiciona para a tempestade na última volta.";
             aftermath.gripMultiplier = 0.95f;
 
+            // Tempestade: antes caía na linha de chegada (LapCompleted 3 do jogador), a ~770 m
+            // do salto. Agora a frente da tempestade chega quando o LÍDER sobe a rampa da volta 3
+            // (~4,5 s antes da crista, céu aberto à frente) e um relâmpago estoura ~2 s antes da
+            // crista. A névoa/escurecimento leva 4 s, então a crista já está na chuva.
+            Transform crestPoint = ctx.EventPointOnNode("Event_JumpCrest", ctx.NodeNear(new Vector3(120f, 15f, 390f)));
+            ctx.NewDistanceTrigger("Trigger_StormFront", "storm_front", 3, crestPoint, 330f, 4.5f);
+            TrackEventTrigger lightningTrigger = ctx.NewDistanceTrigger("Trigger_StormLightning", "storm_lightning", 3, crestPoint, 150f, 2f);
+
+            LightPulseAction lightning = ctx.NewAction<LightPulseAction>("Action_Lightning");
+            lightning.sun = ctx.sun;
+            lightning.flashColor = new Color(0.8f, 0.87f, 1f);
+            lightning.addIntensity = 1.6f;
+            lightning.ambientBlend = 0.55f;
+            lightning.attack = 0.04f;
+            lightning.release = 0.35f;
+            lightningTrigger.actions.Add(lightning);
+
+            AudioCueAction thunder = ctx.NewAction<AudioCueAction>("Action_Audio_Thunder");
+            thunder.source = AddEventAudio(ctx, "Audio_Thunder", crestPoint.position + Vector3.up * 40f, 900f);
+            thunder.missingSoundNote = "trovão seco e próximo, 2-3 s, 3D";
+            lightningTrigger.actions.Add(thunder);
+
             MapTransition toStorm = new MapTransition();
-            toStorm.condition = MapTransitionCondition.LapCompleted;
-            toStorm.value = 3f;   // última volta de 3
+            toStorm.condition = MapTransitionCondition.TrackEvent;
+            toStorm.eventId = "storm_front";
             toStorm.toPhase = "Storm";
             aftermath.transitions.Add(toStorm);
 
             MapPhaseDefinition stormPhase = new MapPhaseDefinition();
             stormPhase.id = "Storm";
             stormPhase.displayName = "Tempestade";
-            stormPhase.designerNotes = "Última volta: chuva, névoa e aderência 0.72 para todos os carros.";
+            stormPhase.designerNotes = "Última volta, líder subindo a rampa do salto (Trigger_StormFront): chuva, névoa e aderência 0.72.";
             stormPhase.gripMultiplier = 0.72f;
             stormPhase.enterActions.Add(warnStorm);
             stormPhase.enterActions.Add(storm);
 
+            ctx.mapStates.phases.Add(armed);
             ctx.mapStates.phases.Add(explosion);
             ctx.mapStates.phases.Add(aftermath);
             ctx.mapStates.phases.Add(stormPhase);

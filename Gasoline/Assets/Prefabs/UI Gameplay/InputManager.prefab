@@ -46,3 +46,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InputManager
   virtualJoystick: {fileID: 565173048092345019, guid: dd4bc5374b33a044aa08b580a6ba381b, type: 3}
   isMobile: 1
+  forceMobileInEditor: 0
+  showDebugLogs: 0

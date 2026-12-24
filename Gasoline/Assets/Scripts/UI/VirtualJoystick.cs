@@ -16,7 +16,7 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
     public bool snap8Directions = true;
     
     [Header("Debug")]
-    public bool showDebugLogs = true;
+    public bool showDebugLogs = false;
     
     private Vector2 inputVector;
     private Vector2 joystickPosition;
@@ -88,8 +88,8 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
         
         inputVector = direction;
         
-        // Move o handle visualmente
-        joystickHandle.anchoredPosition = direction * handleRange;
+        // Move o handle visualmente (a diagonal vale 1 nos dois eixos, mas o desenho fica no círculo)
+        joystickHandle.anchoredPosition = Vector2.ClampMagnitude(direction, 1f) * handleRange;
         
         // Log do input (apenas quando há movimento significativo)
         if (showDebugLogs && inputVector.magnitude > 0.01f)
@@ -115,7 +115,9 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
     
     /// <summary>
     /// Trava a direção em uma das 8 direções (4 cardeais + 4 diagonais)
-    /// baseado em qual está mais próximo
+    /// baseado em qual está mais próximo.
+    /// A diagonal vale 1 em cada eixo, como W+D no teclado: com 0,707 o carro perdia 30% da
+    /// velocidade máxima ao virar e o drift por volante cheio nunca começava no celular.
     /// </summary>
     private Vector2 SnapTo8Directions(Vector2 direction)
     {
@@ -136,7 +138,7 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
         else if (angle >= 22.5f && angle < 67.5f)
         {
             // Diagonal Direita-Cima (45°)
-            return new Vector2(1f, 1f).normalized;
+            return new Vector2(1f, 1f);
         }
         else if (angle >= 67.5f && angle < 112.5f)
         {
@@ -146,7 +148,7 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
         else if (angle >= 112.5f && angle < 157.5f)
         {
             // Diagonal Esquerda-Cima (135°)
-            return new Vector2(-1f, 1f).normalized;
+            return new Vector2(-1f, 1f);
         }
         else if (angle >= 157.5f && angle < 202.5f)
         {
@@ -156,7 +158,7 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
         else if (angle >= 202.5f && angle < 247.5f)
         {
             // Diagonal Esquerda-Baixo (225°)
-            return new Vector2(-1f, -1f).normalized;
+            return new Vector2(-1f, -1f);
         }
         else if (angle >= 247.5f && angle < 292.5f)
         {
@@ -166,7 +168,7 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
         else
         {
             // Diagonal Direita-Baixo (315°)
-            return new Vector2(1f, -1f).normalized;
+            return new Vector2(1f, -1f);
         }
     }
     

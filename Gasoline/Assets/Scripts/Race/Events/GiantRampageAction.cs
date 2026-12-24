@@ -48,11 +48,35 @@ namespace Gasoline.Events
         public float impactShakeStrength = 2f;
         public float impactShakeDuration = 2.5f;
 
+        /// <summary>eventId que libera o impacto; vazio = impacta ao chegar ao ponto.</summary>
+        [Tooltip("Opcional. Se preenchido, o gigante chega ao ponto de impacto e ESPERA até um " +
+                 "TrackEventTrigger publicar este eventId (ex.: um gatilho OnTrackDistance a ~2 s do " +
+                 "carro-alvo). Assim a caminhada é o aviso e o impacto cai na hora certa para quem vem. " +
+                 "Vazio = impacta assim que chega (comportamento antigo).")]
+        public string releaseImpactOnEventId = "";
+
+        /// <summary>Tempo máximo de espera no ponto de impacto antes de impactar sem o evento.</summary>
+        [Tooltip("Segurança: se o evento de liberação não vier em tantos segundos, impacta mesmo assim.")]
+        [Min(0f)] public float maxHoldSeconds = 20f;
+
         [Header("Saída")]
         [Tooltip("Esconde o gigante alguns segundos depois do último waypoint.")]
         public float hideAfterSeconds = 4f;
 
         private GameObject _instance;
+        private bool _released;
+
+        /// <summary>Libera o impacto de um gigante que está esperando (mesmo efeito do evento de liberação).</summary>
+        public void ReleaseImpact() { _released = true; }
+
+        private void OnEnable() { RaceSignals.TrackEventFired += OnTrackEvent; }
+        private void OnDisable() { RaceSignals.TrackEventFired -= OnTrackEvent; }
+
+        private void OnTrackEvent(string id, string message)
+        {
+            if (!string.IsNullOrEmpty(releaseImpactOnEventId) && id == releaseImpactOnEventId)
+                _released = true;
+        }
 
         protected override void Execute()
         {
@@ -117,6 +141,17 @@ namespace Gasoline.Events
 
                 if (i == impactWaypointIndex)
                 {
+                    if (!string.IsNullOrEmpty(releaseImpactOnEventId))
+                    {
+                        // espera o gatilho do impacto (o carro-alvo chegar perto)
+                        float held = 0f;
+                        while (!_released && held < maxHoldSeconds)
+                        {
+                            held += Time.deltaTime;
+                            yield return null;
+                        }
+                    }
+
                     RaceSignals.RaiseCameraShake(impactShakeStrength, impactShakeDuration);
                     FireImpact();
                     yield return new WaitForSeconds(1.2f);

@@ -33,6 +33,14 @@ public class ObjectProfileController : MonoBehaviour
         }
     }
 
+    /// <summary>Vai direto para um perfil (toque no ícone).</summary>
+    public void SetObjProfile(int index)
+    {
+        if (index < 0 || index >= objects.Count) return;
+        actualIndex = index;
+        RefreshObjsProfile();
+    }
+
     public void IncrementObjProfile()
     {
 
