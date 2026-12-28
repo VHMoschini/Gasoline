@@ -31,6 +31,10 @@ namespace Gasoline.Core
         [Header("Segurança (respawn)")]
         [Tooltip("Raio (m) que o carro precisa sair em 'stuckSeconds' para não contar como travado.")]
         public float stuckRadius = 4f;
+        [Tooltip("O mesmo para a IA, que fica indo e voltando contra o muro.")]
+        public float aiStuckRadius = 22f;
+        [Tooltip("Metros de avanço no traçado que também provam que a IA não está travada.")]
+        public float aiStuckAdvance = 12f;
         [Tooltip("Metros além da borda da pista que já contam como fora dela.")]
         public float offTrackMargin = 7f;
         [Tooltip("Metros abaixo do traçado que contam como queda (viaduto).")]
@@ -47,11 +51,13 @@ namespace Gasoline.Core
         private readonly List<RaceParticipant> _sortBuffer = new List<RaceParticipant>();
         private readonly Dictionary<RaceParticipant, float> _stuckTimers = new Dictionary<RaceParticipant, float>();
         private readonly Dictionary<RaceParticipant, Vector3> _stuckAnchors = new Dictionary<RaceParticipant, Vector3>();
+        private readonly Dictionary<RaceParticipant, float> _stuckProgress = new Dictionary<RaceParticipant, float>();
         private readonly Dictionary<RaceParticipant, float> _offTrackTimers = new Dictionary<RaceParticipant, float>();
 
         private StateMachine<RaceDirector> _machine;
         private int _finishedCount;
         private int _countdownShown = -1;
+        private bool _introHeld;
 
         public IReadOnlyList<RaceParticipant> Participants { get { return _participants; } }
         public string Phase { get { return _machine != null ? _machine.CurrentId : RacePhase.Loading; } }
@@ -116,8 +122,10 @@ namespace Gasoline.Core
             if (track == null) track = FindFirstObjectByType<TrackDefinition>();
 
             TotalLaps = config != null ? config.laps : 3;
+            if (track != null && track.raceLaps > 0) TotalLaps = track.raceLaps;
             if (applySessionOverrides && RaceSession.LapsOverride > 0)
                 TotalLaps = RaceSession.LapsOverride;
+            if (track != null && track.pointToPoint) TotalLaps = 1;
 
             BuildStateMachine();
         }
@@ -133,7 +141,7 @@ namespace Gasoline.Core
             CollectExistingParticipants();
 
             if (autoStart)
-                _machine.Change(config != null && config.introSeconds > 0f ? RacePhase.Intro : RacePhase.Countdown);
+                _machine.Change(_introHeld || (config != null && config.introSeconds > 0f) ? RacePhase.Intro : RacePhase.Countdown);
             else
                 _machine.Change(RacePhase.Loading);
         }
@@ -172,7 +180,7 @@ namespace Gasoline.Core
                 tick: (ctx, dt) =>
                 {
                     float limit = ctx.config != null ? ctx.config.introSeconds : 0f;
-                    if (ctx._machine.TimeInState >= limit) ctx._machine.Change(RacePhase.Countdown);
+                    if (!ctx._introHeld && ctx._machine.TimeInState >= limit) ctx._machine.Change(RacePhase.Countdown);
                 }));
 
             _machine.Register(new DelegateState<RaceDirector>(RacePhase.Countdown,
@@ -249,6 +257,7 @@ namespace Gasoline.Core
             {
                 _stuckTimers.Remove(participant);
                 _stuckAnchors.Remove(participant);
+                _stuckProgress.Remove(participant);
                 _offTrackTimers.Remove(participant);
                 if (_localPlayer == participant) _localPlayer = null;
                 RaceSignals.RaiseParticipantUnregistered(participant);
@@ -333,59 +342,91 @@ namespace Gasoline.Core
             {
                 RaceParticipant p = _participants[i];
                 if (p == null || p.finished) continue;
+                Vector3 pos = p.transform.position;
 
                 if (Time.time < p.safetyGraceUntil)
                 {
-                    _stuckTimers[p] = 0f;
-                    _offTrackTimers[p] = 0f;
-                    _stuckAnchors[p] = p.transform.position;
+                    ClearSafety(p);
                     continue;
                 }
 
-                if (p.transform.position.y < killY)
+                if (pos.y < killY)
                 {
-                    p.Respawn();
-                    _stuckTimers[p] = 0f;
+                    ResetToTrack(p);
                     continue;
                 }
 
-                // Travado: mede deslocamento numa janela, não a velocidade instantânea.
-                // Carro preso num muro/árvore com acelerador cheio treme acima de 3 km/h
-                // e zerava o timer antigo para sempre.
+                // Travado: mede deslocamento numa janela, não a velocidade instantânea. O carro da IA
+                // que bate, dá ré e bate de novo anda vários metros sem sair do lugar: para ela a janela
+                // é larga, e avançar no traçado também conta. O jogador pode estar rodando de propósito
+                // num canto, então para ele vale só o raio curto, e só se estiver tentando andar.
+                bool human = p.IsLocalPlayer;
                 float timer;
                 _stuckTimers.TryGetValue(p, out timer);
                 Vector3 anchor;
-                if (!_stuckAnchors.TryGetValue(p, out anchor)) anchor = p.transform.position;
+                if (!_stuckAnchors.TryGetValue(p, out anchor)) anchor = pos;
+                float mark;
+                if (!_stuckProgress.TryGetValue(p, out mark)) mark = p.Progress;
 
-                Vector3 moved = p.transform.position - anchor;
+                Vector3 moved = pos - anchor;
                 moved.y = 0f;
-                if (moved.sqrMagnitude > stuckRadius * stuckRadius)
+                float radius = human ? stuckRadius : aiStuckRadius;
+                float length = track != null ? track.ActiveLength : 0f;
+                bool advanced = !human && (p.Progress - mark) * length > aiStuckAdvance;
+                if (moved.sqrMagnitude > radius * radius || advanced)
                 {
-                    anchor = p.transform.position;
+                    anchor = pos;
+                    mark = p.Progress;
                     timer = 0f;
                 }
-                else timer += dt;
+                else if (!human || (p.Input != null && Mathf.Abs(p.Input.Vertical) > 0.1f)) timer += dt;
 
                 // Fora da pista: longe do traçado ativo (passou do muro, caiu do viaduto).
                 float off;
                 _offTrackTimers.TryGetValue(p, out off);
                 // Sem chão = em cima de outro carro ou preso no cenário: o acelerador não age.
                 // Nenhum salto do jogo passa de 1,5 s, então 2 s sem chão também devolvem à pista.
-                if (IsOffTrack(p) || (p.car != null && !p.car.grounded())) off += dt;
-                else off = 0f;
+                bool grounded = p.car == null || p.car.grounded();
+                bool outside = IsOffTrack(p);
+                if (outside || !grounded) off += dt;
+                else
+                {
+                    off = 0f;
+                    p.lastTrackPosition = pos;
+                }
 
                 if (timer >= stuckLimit || off >= offTrackSeconds)
                 {
-                    p.Respawn();
-                    timer = 0f;
-                    off = 0f;
-                    anchor = p.respawnPosition;
+                    ResetToTrack(p);
+                    continue;
                 }
 
                 _stuckTimers[p] = timer;
                 _stuckAnchors[p] = anchor;
+                _stuckProgress[p] = mark;
                 _offTrackTimers[p] = off;
             }
+        }
+
+        private void ClearSafety(RaceParticipant p)
+        {
+            _stuckTimers[p] = 0f;
+            _offTrackTimers[p] = 0f;
+            _stuckAnchors[p] = p.transform.position;
+            _stuckProgress[p] = p.Progress;
+        }
+
+        /// <summary>
+        /// Devolve o carro ao último ponto da pista em que ele esteve (automático, botão do jogador ou
+        /// zona de queda). Devolve false se não dá agora: fora da corrida ou no meio de uma explosão.
+        /// </summary>
+        public bool ResetToTrack(RaceParticipant p)
+        {
+            if (p == null || p.finished || !IsRacing || Time.time < p.safetyGraceUntil) return false;
+            if (!TrackReset.Of(p).Go(track, _participants)) p.RespawnAtCheckpoint();
+            p.RefreshProgress();
+            ClearSafety(p);
+            return true;
         }
 
         private bool IsOffTrack(RaceParticipant p)
@@ -393,6 +434,7 @@ namespace Gasoline.Core
             if (track == null || track.ActiveNodeCount == 0 || offTrackSeconds <= 0f) return false;
 
             Vector3 pos = p.transform.position;
+            if (track.IsOnAlternate(pos)) return false;
             TrackNode node = track.GetActiveNode(p.NodeHint);
             Vector3 delta = pos - node.position;
             float vertical = delta.y;
@@ -413,6 +455,15 @@ namespace Gasoline.Core
         {
             if (Phase == RacePhase.Loading || Phase == RacePhase.Intro)
                 _machine.Change(RacePhase.Countdown);
+        }
+
+        /// <summary>
+        /// Segura a fase Intro enquanto a abertura do mapa roda. Quem segura precisa soltar.
+        /// Tem de ser chamado antes do Start do RaceDirector (no Awake de quem chama).
+        /// </summary>
+        public void HoldIntro(bool hold)
+        {
+            _introHeld = hold;
         }
 
         public void ForceFinish()

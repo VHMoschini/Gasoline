@@ -77,6 +77,8 @@ namespace Gasoline.FX
         public event Action<float> Landed;
         /// <summary>Ponto, normal e variação de velocidade (m/s) da batida.</summary>
         public event Action<Vector3, Vector3, float> Impact;
+        /// <summary>O carro acabou de pular (CarJump avisa; não dá para deduzir da física).</summary>
+        public event Action Jumped;
         public event Action BoostStarted;
         public event Action BoostEnded;
         /// <summary>Duração (s) do drift que acabou de fechar.</summary>
@@ -238,6 +240,8 @@ namespace Gasoline.FX
             }
             Throttle = Mathf.Clamp(throttle, -1f, 1f);
         }
+
+        public void NotifyJump() { if (Jumped != null) Jumped(); }
 
         private bool ProbeGround()
         {

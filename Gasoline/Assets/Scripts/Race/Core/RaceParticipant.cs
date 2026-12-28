@@ -46,6 +46,9 @@ namespace Gasoline.Core
         public Vector3 respawnPosition;
         public Quaternion respawnRotation = Quaternion.identity;
 
+        /// <summary>Última posição com as rodas no traçado. O reset devolve o carro perto daqui.</summary>
+        [System.NonSerialized] public Vector3 lastTrackPosition;
+
         /// <summary>
         /// Até este Time.time o RaceDirector não devolve o carro à pista por travado/fora do traçado
         /// (carro explodido, ou passando pelo trecho que um evento acabou de fechar).
@@ -71,6 +74,7 @@ namespace Gasoline.Core
 
             respawnPosition = transform.position;
             respawnRotation = transform.rotation;
+            lastTrackPosition = transform.position;
         }
 
         private void OnEnable()
@@ -189,8 +193,16 @@ namespace Gasoline.Core
             if (scripted != null && !enabled) scripted.Reset();
         }
 
-        /// <summary>Teleporta o carro para o último checkpoint válido e zera a inércia.</summary>
+        /// <summary>Volta à pista perto de onde saiu. Sem corrida em andamento, volta ao checkpoint.</summary>
         public void Respawn()
+        {
+            RaceDirector director = RaceDirector.Instance;
+            if (director != null && director.IsRacing && !finished) director.ResetToTrack(this);
+            else RespawnAtCheckpoint();
+        }
+
+        /// <summary>Teleporta o carro para o último checkpoint válido e zera a inércia.</summary>
+        public void RespawnAtCheckpoint()
         {
             Vector3 target = respawnPosition;
             Quaternion rotation = respawnRotation;
@@ -239,6 +251,7 @@ namespace Gasoline.Core
             // Sem isto a dica ficava no ponto da queda. Com pista sobre pista (espiral) o carro
             // renascia "5 m abaixo do traçado" e entrava em respawn infinito.
             if (_track != null) NodeHint = _track.ClosestActiveNodeFull(target);
+            lastTrackPosition = target;
             RaceSignals.RaiseParticipantRespawned(this);
         }
     }

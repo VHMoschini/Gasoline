@@ -19,3 +19,14 @@ MonoBehaviour:
   colorMaterial: {fileID: 2100000, guid: c88d7c870c03b9b4dbb0e0a3650926a0, type: 2}
   showcaseObj: {fileID: 0}
   carObject: {fileID: 0}
+  displayName: Turquesa
+  icon: {fileID: 0}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: 0
+    accel: 0
+    drift: 0
+    weight: 0

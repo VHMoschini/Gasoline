@@ -19,3 +19,14 @@ MonoBehaviour:
   colorMaterial: {fileID: 2100000, guid: 9d24f8141e2aee647b12cddef4976b4b, type: 2}
   showcaseObj: {fileID: 0}
   carObject: {fileID: 0}
+  displayName: Azul escuro
+  icon: {fileID: 0}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: 0
+    accel: 0
+    drift: 0
+    weight: 0

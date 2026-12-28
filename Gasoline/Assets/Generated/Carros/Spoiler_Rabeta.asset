@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45c6a0d0999b8e54ebc093b594154e72, type: 3}
+  m_Name: Spoiler_Rabeta
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  type: 2
+  color: {r: 0, g: 0, b: 0, a: 0}
+  isColor: 0
+  isIcon: 1
+  colorMaterial: {fileID: 0}
+  showcaseObj: {fileID: 8995645459358925870, guid: c73fdbe7f6c225848bf8e7756fb82f27, type: 3}
+  carObject: {fileID: 0}
+  displayName: Rabeta
+  icon: {fileID: 21300000, guid: 6f383bce12a27bd4495ebb74905861d9, type: 3}
+  partId: Spoiler_Rabeta
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: 0
+    accel: -1
+    drift: 1
+    weight: 0

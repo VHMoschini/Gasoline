@@ -74,7 +74,13 @@ namespace Gasoline.UI
                 positionText.text = place + "/" + Mathf.Max(1, total);
             }
 
-            if (lapText != null)
+            if (lapText != null && PointToPoint)
+            {
+                Gasoline.Track.TrackDefinition track = _director.track;
+                float at = player != null ? player.Progress - player.lap : 0f;
+                lapText.text = "DESCIDA " + Mathf.RoundToInt(Mathf.InverseLerp(track.startFraction, track.finishFraction, at) * 100f) + "%";
+            }
+            else if (lapText != null)
             {
                 int lap = player != null ? Mathf.Clamp(player.lap, 0, _director.TotalLaps) : 0;
                 lapText.text = "VOLTA " + Mathf.Max(1, lap) + "/" + _director.TotalLaps;
@@ -86,6 +92,8 @@ namespace Gasoline.UI
             if (speedText != null)
                 speedText.text = Mathf.RoundToInt(player != null ? player.SpeedKmh : 0f) + " km/h";
         }
+
+        private bool PointToPoint { get { return _director != null && _director.track != null && _director.track.pointToPoint; } }
 
         private static string FormatTime(float seconds)
         {
@@ -120,7 +128,7 @@ namespace Gasoline.UI
 
         private void OnLapCompleted(RaceParticipant participant, int lap)
         {
-            if (!participant.IsLocalPlayer) return;
+            if (!participant.IsLocalPlayer || PointToPoint) return;
             if (_director != null && lap <= _director.TotalLaps)
                 ShowBanner("VOLTA " + lap);
         }

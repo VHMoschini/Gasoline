@@ -19,3 +19,14 @@ MonoBehaviour:
   colorMaterial: {fileID: 2100000, guid: ed9ba4819a2574d499bb8fc744d0f847, type: 2}
   showcaseObj: {fileID: 0}
   carObject: {fileID: 0}
+  displayName: Verde
+  icon: {fileID: 0}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: 0
+    accel: 0
+    drift: 0
+    weight: 0

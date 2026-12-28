@@ -62,6 +62,9 @@ namespace Gasoline.Track
 
         public TrackNode[] nodes = new TrackNode[0];
 
+        [Tooltip("Rota sempre aberta ao lado da principal: quem está nela conta posição e não é 'fora da pista'.")]
+        public bool alternate;
+
         [NonSerialized] public bool isOpen;
     }
 }

@@ -50,6 +50,15 @@ namespace Gasoline.EditorTools
             BuildHud(root);
         }
 
+        /// <summary>Só o medidor, a explosão e os botões, para mapas sem o letreiro do Neon Touge.</summary>
+        public static void InstallCombat(Transform root)
+        {
+            Remove(root, RootName);
+            Remove(root, HudName);
+            Child(root, RootName).AddComponent<BoostCombat>().config = EnsureConfig();
+            BuildHud(root);
+        }
+
         private static BoostCombatConfig EnsureConfig()
         {
             BoostCombatConfig c = AssetDatabase.LoadAssetAtPath<BoostCombatConfig>(ConfigPath);
@@ -222,6 +231,7 @@ namespace Gasoline.EditorTools
             Text(race, Fill(drift, "Label"), "DRIFT", 36f, TextAlignmentOptions.Center);
             Hold(drift, TouchHoldButton.Kind.Drift);
             hud.driftButton = drift.gameObject;
+            AddJumpButton(hud, race);
 
             hud.gainText = Text(race, Rect(full, "GainText", corner, new Vector2(-50f, 510f), new Vector2(420f, 60f)),
                                 "", 40f, TextAlignmentOptions.BottomRight);
@@ -229,6 +239,28 @@ namespace Gasoline.EditorTools
             hud.feedText = Text(race, Rect(full, "FeedText", new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(1500f, 110f)),
                                 "", 64f, TextAlignmentOptions.Center);
             hud.feedText.color = new Color(1f, 0.45f, 0.2f);
+            // a abertura precisa esconder este HUD também
+            if (canvas.Find("MapIntro") != null) MobileFlowSetup.InstallIntro(race);
+        }
+
+        /// <summary>Botão de pulo no HUD de boost, em cima do drift. Pode rodar num HUD já montado.</summary>
+        public static void AddJumpButton(BoostHUD hud, RaceHUD race)
+        {
+            Transform old = hud.transform.Find("JumpButton");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+
+            RectTransform jump = Rect(hud.transform, "JumpButton", new Vector2(1f, 0f), new Vector2(-330f, 300f), new Vector2(200f, 200f));
+            hud.jumpGroup = jump.gameObject.AddComponent<CanvasGroup>();
+            Img(jump, EnsureSprite("UI_Disc", 0f), new Color(1f, 0.72f, 0.15f, 0.35f), true);
+            Sprite ring = EnsureSprite("UI_Ring", 0.84f);
+            Img(Fill(jump, "Track"), ring, new Color(0f, 0f, 0f, 0.4f), false);
+            hud.jumpFill = Img(Fill(jump, "Fill"), ring, new Color(1f, 0.8f, 0.25f), false);
+            hud.jumpFill.type = Image.Type.Filled;
+            hud.jumpFill.fillMethod = Image.FillMethod.Radial360;
+            hud.jumpFill.fillOrigin = (int)Image.Origin360.Bottom;
+            Text(race, Fill(jump, "Label"), "PULO", 36f, TextAlignmentOptions.Center);
+            Hold(jump, TouchHoldButton.Kind.Jump);
+            EditorUtility.SetDirty(hud);
         }
 
         private static void Hold(RectTransform r, TouchHoldButton.Kind kind)

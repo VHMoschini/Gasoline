@@ -19,3 +19,14 @@ MonoBehaviour:
   colorMaterial: {fileID: 0}
   showcaseObj: {fileID: 5842568731413528907, guid: 87f0731745086824e8d4ad587b66b5e5, type: 3}
   carObject: {fileID: 2934969949429252746, guid: 23534ef5fa9c7a54a87c444716a2f828, type: 3}
+  displayName: Estribo largo
+  icon: {fileID: 21300000, guid: 6d14ebdc870bbb04180de1feed8f7461, type: 3}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: -1
+    accel: 0
+    drift: 1
+    weight: 0

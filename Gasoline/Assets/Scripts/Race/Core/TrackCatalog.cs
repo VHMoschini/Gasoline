@@ -17,6 +17,8 @@ namespace Gasoline.Core
         public string signatureEvent;
 
         [Min(1)] public int recommendedLaps = 3;
+        [Tooltip("Pista sem voltas, da largada até a chegada.")]
+        public bool pointToPoint;
         public bool unlocked = true;
     }
 

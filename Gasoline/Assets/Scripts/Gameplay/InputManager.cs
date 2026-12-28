@@ -157,12 +157,18 @@ public class InputManager : MonoBehaviour
     }
 
     /// <summary>Botões de toque do HUD (TouchHoldButton escreve aqui).</summary>
-    [System.NonSerialized] public bool TouchDrift, TouchBoost;
+    [System.NonSerialized] public bool TouchDrift, TouchBoost, TouchJump;
 
     /// <summary>Boost do medidor: botão na tela, ou Shift no teclado.</summary>
     public bool GetBoost()
     {
         return TouchBoost || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+    }
+
+    /// <summary>Pulo do carro: botão na tela, ou E no teclado. (GetJump é o freio de mão, nome antigo.)</summary>
+    public bool GetCarJump()
+    {
+        return TouchJump || Input.GetKey(KeyCode.E);
     }
     
     /// <summary>

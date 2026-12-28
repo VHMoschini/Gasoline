@@ -68,7 +68,11 @@ public struct SaveItem
         Wheel,
         Bumper,
         Spoiler,
-        Color
+        Color,
+        // os números são gravados nos assets: item novo entra no fim
+        Carro,
+        Acessorio,
+        Adesivo
     }
 
     [SerializeField] internal ItemType itemType;

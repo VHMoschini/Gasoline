@@ -17,7 +17,7 @@ namespace Gasoline.Combat
     [DisallowMultipleComponent]
     public class CarBoost : MonoBehaviour
     {
-        public enum Source { None, Drift, NearMiss, Draft, Takedown }
+        public enum Source { None, Drift, NearMiss, Draft, Takedown, Energy }
 
         [SerializeField, Range(0f, 1f)] private float meter;
 
@@ -28,6 +28,7 @@ namespace Gasoline.Combat
         private Rigidbody _body, _sphere;
 
         private float _driftTime;
+        private Gasoline.Cars.CarModel _model;
         private float _protectUntil = -1f;
         private bool _mustRelease;
         private readonly Dictionary<CarBoost, float> _lastSide = new Dictionary<CarBoost, float>();
@@ -35,6 +36,7 @@ namespace Gasoline.Combat
         private readonly List<Renderer> _hidden = new List<Renderer>();
 
         public BoostCombatConfig Config { get { return _combat.config; } }
+        public CarJump Jump { get; internal set; }
         public RaceParticipant Participant { get { return _self; } }
         public float Meter { get { return meter; } }
         /// <summary>Boost do medidor ligado agora.</summary>
@@ -61,6 +63,7 @@ namespace Gasoline.Combat
             _body = participant.bodyRigidbody;
             _sphere = participant.sphereRigidbody;
             _feel = GetComponentInChildren<CarFeelState>();
+            _model = participant.GetComponent<Gasoline.Cars.CarModel>();
             meter = Config.startMeter;
             LastGainTime = -10f;
         }
@@ -113,6 +116,9 @@ namespace Gasoline.Combat
             _car.nitroMultiplier = Exploded ? 1f : Mathf.MoveTowards(_car.nitroMultiplier, target, step);
         }
 
+        /// <summary>Gasto avulso do medidor (pulo).</summary>
+        public void Spend(float amount) { meter = Mathf.Clamp01(meter - amount); }
+
         public void Gain(float amount, Source source)
         {
             if (!_self.IsLocalPlayer) amount *= Config.aiGainScale;
@@ -141,7 +147,7 @@ namespace Gasoline.Combat
             if (!Active && _driftTime > c.driftDelay)
             {
                 float u = Mathf.InverseLerp(c.driftDelay, c.driftRampSeconds, _driftTime);
-                Gain(Mathf.Lerp(c.driftGain, c.driftGainLong, u) * dt, Source.Drift);
+                Gain(Mathf.Lerp(c.driftGain, c.driftGainLong, u) * dt * (_model != null ? _model.DriftBoost : 1f), Source.Drift);
             }
 
             if (speed < 15f) return;
@@ -208,7 +214,8 @@ namespace Gasoline.Combat
                 if (o == this || o == null || !o.CanBeHit) continue;
 
                 Vector3 d = o.Position - Position;
-                if (Mathf.Abs(d.y) > 2f) continue;
+                bool hop = (Jump != null && Jump.Jumping) || (o.Jump != null && o.Jump.Jumping);
+                if (Mathf.Abs(d.y) > (hop ? c.jumpDodgeHeight : 2f)) continue;
                 float along = Vector3.Dot(d, dir);
                 float closing = Vector3.Dot(vel - o.Velocity, dir);
                 if (closing < c.hitMinClosing) continue;

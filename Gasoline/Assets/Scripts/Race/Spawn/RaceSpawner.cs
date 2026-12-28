@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Gasoline.AI;
+using Gasoline.Cars;
 using Gasoline.Core;
 using Gasoline.Track;
 
@@ -77,7 +78,8 @@ namespace Gasoline.Spawn
                 bool isReservedHuman = !isPlayer && humans > 1 && slot < humans - 1;
                 if (isReservedHuman) continue;
 
-                GameObject prefab = isPlayer ? ResolvePlayerPrefab(catalog) : ResolveAIPrefab(catalog, aiIndex);
+                VehicleEntry entry = isPlayer ? null : ResolveAIEntry(catalog, aiIndex);
+                GameObject prefab = entry != null ? entry.prefab : ResolvePlayerPrefab(catalog);
                 if (prefab == null)
                 {
                     Debug.LogWarning("[RaceSpawner] Prefab ausente para o slot " + slot + ". Configure o VehicleCatalog.");
@@ -91,6 +93,7 @@ namespace Gasoline.Spawn
                 GameObject instance = Instantiate(prefab, pos, rot, spawnRoot);
                 instance.name = (isPlayer ? "Player_" : "AI_") + slot + "_" + prefab.name;
                 _spawned.Add(instance);
+                BuildCar(instance, isPlayer, entry, aiIndex);
 
                 ConfigureVehicle(instance, isPlayer, slot, catalog, profile, aiIndex);
 
@@ -105,11 +108,31 @@ namespace Gasoline.Spawn
             return entry != null ? entry.prefab : null;
         }
 
-        private GameObject ResolveAIPrefab(VehicleCatalog catalog, int aiIndex)
+        private static VehicleEntry ResolveAIEntry(VehicleCatalog catalog, int aiIndex)
         {
-            VehicleEntry entry = catalog != null ? catalog.GetForAI(aiIndex) : null;
-            if (entry != null && entry.prefab != null) return entry.prefab;
-            return ResolvePlayerPrefab(catalog);
+            if (catalog == null) return null;
+            // cada corrida sorteia por onde começa a lista, sem repetir carro no mesmo grid
+            if (aiIndex == 0) _aiOffset = Random.Range(0, Mathf.Max(1, catalog.vehicles.Count));
+            VehicleEntry entry = catalog.GetForAI(_aiOffset + aiIndex);
+            return entry != null && entry.prefab != null ? entry : null;
+        }
+        private static int _aiOffset;
+
+        /// <summary>Monta carroceria, peças e atributos: os da garagem no jogador, os do catálogo na IA.</summary>
+        private static void BuildCar(GameObject instance, bool isPlayer, VehicleEntry entry, int aiIndex)
+        {
+            CarModel model = instance.GetComponent<CarModel>();
+            if (model == null || (!isPlayer && (entry == null || entry.model == null))) return;
+            CarLoadout loadout;
+            if (isPlayer) loadout = CarLoadout.FromPlayer(model.defaultCar);
+            else
+            {
+                loadout = new CarLoadout { car = entry.model };
+                if (entry.aiLiveryItems.Length > 0)
+                    loadout.livery = entry.aiLiveryItems[(_aiOffset + aiIndex) % entry.aiLiveryItems.Length];
+            }
+            model.Apply(loadout);
+            loadout.Stats.ApplyTo(instance.GetComponentInChildren<CarPhysics>());
         }
 
         private void ConfigureVehicle(GameObject instance, bool isPlayer, int slot,

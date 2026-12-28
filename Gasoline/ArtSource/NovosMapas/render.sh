@@ -1,0 +1,1 @@
+python tracks.py out && "/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --hide-scrollbars --screenshot="$(cygpath -w $PWD/out/planta.png)" --window-size=1680,620 --force-device-scale-factor=${1:-1} "file:///$(cygpath -m $PWD/out/planta.svg)" 2>/dev/null

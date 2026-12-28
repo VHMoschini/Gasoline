@@ -557,3 +557,95 @@ decoração.**
   `CityGlow.shutter`; brilho do carro em `ToonCar`; tamanho dos efeitos em `NightLookSetup.cs`.
 - **Textos dos balões:** `ArtSource/comic.ps1` gera `FX_ComicWords.png` (CABUM, POU, CRÁS, TUM).
 - "Reduzir movimento" encurta os rastros e segura a borracha.
+
+### Luz da noite: HDR, ACES, bloom e fachos
+
+- `PostFXQuality.hdr` ligado (só no Neon Touge) usa os perfis `Race_Night_Mobile` / `Race_Night_High`: câmera HDR em
+  R11G11B10, ACES e bloom. Mapas de dia seguem com `Race_Mobile` / `Race_High`, sem HDR. Qualidade baixa: tudo desligado.
+- O neon passa de 1 por `PostFXQuality.emissive` (global `_GasEmissive`, lido por `NeonCity` e `ToonCar`): é isso que o
+  bloom pega. Força do bloom e exposição: `NightProfile` em `GasolineFXSetup.cs` (o gerador regrava os perfis).
+- Os fachos são cartões na mesma malha dos halos (tipo 2 do shader `NeonGlow`), sem draw call a mais. Força: `_Shaft`
+  no material `NeonGlow`.
+- Com HDR, qualquer NaN de shader vira um borrão branco na tela: `saturate` antes de `sqrt`/`pow`.
+- Mapa noturno novo: chamar `GasolineFXSetup.UseNightLook(postFXQuality)`.
+
+## Reset de quem trava
+
+- `RaceDirector.ResetToTrack(p)` é a entrada única: automático, botão, tecla R e `RespawnZone`. `TrackReset` escolhe um
+  lugar livre no traçado, perto de onde o carro estava e nunca à frente, larga rolando a 50 km/h e deixa o carro
+  fantasma (pisca e atravessa os outros) por 1,6 s.
+- Travado = `stuckSeconds` (4 s) sem sair do lugar. Jogador: raio de 4 m, só contando com o acelerador apertado. Bot:
+  raio de 22 m sem avançar 12 m no traçado, para pegar quem fica indo e voltando contra o muro.
+- Bot que trava três vezes seguidas volta alguns nós à frente, para passar do obstáculo.
+- `ResetCarButton` fica embaixo da pausa e mostra "PRESO?" quando o carro está quase parado. Vem com
+  `MobileFlowSetup.InstallRaceMenus`; mapas antigos sem esse menu só têm o reset automático.
+
+## Neon Kaiju (mapa 6)
+
+- **Refazer a cena:** `Gasoline > Mapas > Gerar só o Mapa 6 - Neon Kaiju` (ou `BlueprintKaiju.Generate()`). Edição à mão na
+  cena se perde. Fontes em `ArtSource/TokyoKaiju`: `track.py` (traçado e folgas), `kit.py` (peças no Blender), `kaiju.py` (o Kaiju), `atlas.ps1`.
+- **Código:** `Assets/Editor/MapGen/Kaiju` (gerador) e `Assets/Scripts/Race/Kaiju` (corrida). `KaijuDresser` herda do
+  `TokyoDresser`, mas os materiais, o reflexo e a água são próprios (`Assets/Art/TokyoKaiju`): o Neon Touge não muda.
+- **Modelo do Kaiju:** segue o conceito do Ian (`ArtSource/TokyoKaiju/conceito`). `kaiju.py` gera `Kaiju.fbx` e a textura
+  `KJ_KaijuSkin.png` (alfa = brilho dos cristais); `gera.sh` roda tudo, faz as prévias e copia para `Assets`. Depois, gerar a cena
+  de novo. É uma malha só com 17 ossos, montada pelo `KaijuModel` (as juntas de lá têm de bater com `kaiju_joints.txt`) e desenhada
+  pelo shader `Gasoline/KaijuToon`. Os braços são superfícies separadas, encaixadas no ombro, para não esticar a pele do tronco.
+- **Kaiju:** `KaijuShow` guarda tempos e pontos; `KaijuRig` faz as poses. Ele não tem colisor. O golpe dispara as ações da
+  lista `smashActions` (queda da ponte, explosão, som). Gatilhos sempre pelo líder.
+- **Atalho do telhado:** `RoofJump` calcula a parábola até o ponto `Landing`; `flightSeconds` muda o tempo de voo.
+  A abertura no muro vem de `MapBlueprint.wallGaps`.
+- **Faixa do raio:** `EnergyStrip.gainPerSecond` é quanto o medidor enche por segundo em cima dela.
+
+## Mapas de proposta (7 Avalanche, 8 Ferro-Velho, 9 Cozinha)
+
+Nasceram simples, para comparar ideias de jogo. Avalanche e Cozinha já têm o visual completo; o Ferro-Velho segue sem arte final.
+
+- **Refazer as cenas:** `Gasoline > Mapas > Propostas`. Edição à mão na cena se perde. O traçado nasce em
+  `ArtSource/NovosMapas/tracks.py`, que confere raio, folga e tempo e escreve `ProposalTrackData.cs` em `out/` (copiar para
+  `Assets/Editor/MapGen/Proposals`, onde ficam os três blueprints).
+- **Pista sem voltas:** `MapBlueprint.pointToPoint` com `startMeters` e `finishMeters`. O `TrackDefinition` para de dar a volta
+  nos índices, a chegada é um segundo checkpoint `isStartLine` e o HUD mostra "DESCIDA x%".
+- **Rota sempre aberta:** `DetourSpec.alternate` / `TrackBranch.alternate`. Quem está nela conta posição (interpolada entre
+  a entrada e a saída) e não é "fora da pista". `RouteChooser` sorteia quais bots entram. Tirar os checkpoints do trecho
+  paralelo com `checkpointSkips`, senão o atalho não fecha a volta.
+- **Voltas do mapa:** `TrackDefinition.raceLaps` vale quando a corrida não vem do menu.
+- **Ajustes:** `Snowball` (velocidades e distâncias), `JunkMagnet` (raio, velocidade que ele pega, volta turbinada),
+  `NitroPuddle`, em `Assets/Scripts/Race/Proposals`. `CarGrab` segura e solta um carro com segurança.
+- Colisor de cenário em cima de um desvio vai em `ctx.trackRoot`: o que está em `decorRoot` é apagado de lá.
+
+### Visual completo (Avalanche e Cozinha)
+
+- **Peças e texturas:** `ArtSource/Cozinha` e `ArtSource/Avalanche` (`kit.py`, `textures.py`), com `ArtSource/Comum/kitlib.py` e
+  `raster.py`. Rodar no Blender em linha de comando: `blender -b --factory-startup --python kit.py -- saida.fbx saida.blend -` e copiar o FBX
+  para `Assets/Art/Cozinha` ou `Assets/Art/Avalanche`. Cor vem do vértice; não há textura por peça.
+- **Montagem:** `Assets/Editor/MapGen/Toy` (`KitchenDresser`, `AvalancheDresser`). `ToyBatcher` junta tudo em malhas por célula e
+  `ToyBake` grava sol e sombra nelas. O blueprint fica só com colisão, rotas e regras.
+- **O que se mexe** (gato, torradas, esquiadores, teleférico) fica em `eventsRoot`: o que está em `decorRoot` vira Batching Static e para.
+- **Alcance da câmera na Avalanche:** `AvalancheLife.viewDistance` (560 m), aplicado na câmera do carro ao começar.
+- **Peso medido no Editor, qualidade Medium (a do Android):** Avalanche até 128 draw calls e 317 mil triângulos; Cozinha até 139 e 267 mil.
+- **Mola da câmera (`CameraMoments`):** integrada em passos de 0,02 s. Num passo só ela divergia abaixo de ~12 fps e a câmera saía do mapa.
+
+## Abertura do mapa
+
+- **O que é:** dois cortes do mapa e um terceiro no carro (5,6 s) antes da contagem. Um toque pula. Quem já largou naquele mapa
+  vê só o corte do carro (`PlayerPrefs` `gasoline.introSeen.<trackId>`; apagar a chave mostra a completa de novo).
+- **Arquivos:** `Race/UI/MapIntro.cs` (roda os cortes) e `Race/Core/MapIntroShots.cs` (os dados). `RaceDirector.HoldIntro` segura a contagem.
+- **Ajustes:** `Assets/Generated/Config/MapIntros.asset` (posição, alvo, tempo, legenda de cada corte). Mapa sem cortes escritos usa cortes
+  automáticos tirados do traçado.
+- **Instalar em um mapa:** abrir a cena e usar `Gasoline > Fluxo mobile > Instalar abertura e botão de pulo no mapa aberto`.
+  Hoje está nos cinco mapas da escolha de fase.
+
+## Pulo vertical (protótipo)
+
+- **Regras:** 2,2 m de altura, 0,72 s no ar, gasta 12% do medidor de boost, espera de 1,5 s, sem direção no ar. Botão PULO ou tecla E.
+  Muro alto continua segurando o carro. Os rivais não pulam.
+- **Arquivos:** `Race/Combat/CarJump.cs`; os números ficam em `Assets/Generated/Config/BoostCombat.asset` (`jump...`).
+- **Ímã, bola de neve, torradeira, explosão e reset** têm prioridade e encerram o pulo. O ataque de boost erra quem está mais de 0,9 m acima.
+- **Medido contra um rival parado:** sem pulo o carro a 108 km/h para; pulando de 10 a 16 m antes, mantém de 70% a 88% da velocidade.
+  A 72 km/h, pular a 8 m ainda bate na descida; a 10 m passa.
+- **Testes em Play:** `IntroJumpProbe` (`Intro`, `Jumps`, `Interrupt`) e `IntroTouchProbe`, em `Assets/Editor/MobileFlow`.
+- **Falta testar:** pessoa jogando, celular, e regenerar os mapas do zero.
+
+## Carros, peças e status
+
+Ver [CARROS_E_PECAS.md](CARROS_E_PECAS.md): dez carros no mesmo prefab, peças compatíveis com todos, status e como refazer.

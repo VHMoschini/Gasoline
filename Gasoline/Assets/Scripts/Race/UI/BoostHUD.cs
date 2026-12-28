@@ -18,6 +18,9 @@ namespace Gasoline.UI
         public TextMeshProUGUI feedText;
         [Tooltip("Botão de drift: só aparece no toque (no teclado é o Espaço).")]
         public GameObject driftButton;
+        [Tooltip("Pulo: o anel enche durante a espera; apagado = sem medidor.")]
+        public Image jumpFill;
+        public CanvasGroup jumpGroup;
 
         public Color emptyColor = new Color(0.55f, 0.6f, 0.7f);
         public Color readyColor = new Color(0.1f, 0.9f, 1f);
@@ -64,6 +67,12 @@ namespace Gasoline.UI
             }
 
             meterFill.fillAmount = _car.Meter;
+            if (jumpFill != null && _car.Jump != null)
+            {
+                float ready = _car.Jump.Ready01;
+                jumpFill.fillAmount = ready;
+                jumpGroup.alpha = _car.Jump.CanAfford && ready >= 1f ? 1f : 0.45f;
+            }
 
             // 0 sem carga, 1 pronto, 2 boost, 3 boost com velocidade de ataque
             int mode = _car.Armed ? 3 : _car.Active ? 2 : _car.Meter >= _car.Config.minToStart ? 1 : 0;
@@ -84,7 +93,8 @@ namespace Gasoline.UI
                 gainText.text = gain == CarBoost.Source.Drift ? "DRIFT +"
                               : gain == CarBoost.Source.NearMiss ? "RASPÃO!"
                               : gain == CarBoost.Source.Draft ? "VÁCUO +"
-                              : gain == CarBoost.Source.Takedown ? "EXPLOSÃO!" : "";
+                              : gain == CarBoost.Source.Takedown ? "EXPLOSÃO!"
+                              : gain == CarBoost.Source.Energy ? "ENERGIA +" : "";
             }
         }
 

@@ -17,6 +17,13 @@ public class CarAttachments : MonoBehaviour
     // criar o carro, para eles não saírem com a pintura e as peças do jogador.
     void Start()
     {
+        Gasoline.Cars.CarModel model = GetComponent<Gasoline.Cars.CarModel>();
+        if (model != null)
+        {
+            if (!model.Built) model.ApplyPlayer();
+            return;
+        }
+
         if (PlayerDatabase.GetEquipedItemsByType(SaveItem.ItemType.Bumper) != null)
         {
             Bumper_Instantiator.instantiate(PlayerDatabase.GetEquipedItemsByType(SaveItem.ItemType.Bumper).carObject);

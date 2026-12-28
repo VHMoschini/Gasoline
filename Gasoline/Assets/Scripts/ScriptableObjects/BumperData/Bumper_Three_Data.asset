@@ -19,3 +19,14 @@ MonoBehaviour:
   colorMaterial: {fileID: 0}
   showcaseObj: {fileID: 6153440969776337476, guid: 5a9349098755de14aa6a8f839247cf24, type: 3}
   carObject: {fileID: 1704942709942788182, guid: ba5654c3fbc3ac241b8381ba50e23c69, type: 3}
+  displayName: Barra frontal
+  icon: {fileID: 21300000, guid: bbd3d31fa096f404a8b3eaadb75378cd, type: 3}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: 0
+    accel: -2
+    drift: 0
+    weight: 2

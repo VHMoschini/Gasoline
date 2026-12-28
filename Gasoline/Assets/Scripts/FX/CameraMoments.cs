@@ -290,9 +290,14 @@ namespace Gasoline.FX
             _dutch = Mathf.SmoothDamp(_dutch, dTarget, ref _dutchVel, 0.4f, Mathf.Infinity, dt);
 
             // mola do punch
-            float acc = -punchStiffness * _punch - punchDamping * _punchVel;
-            _punchVel += acc * dt;
-            _punch += _punchVel * dt;
+            // em passos curtos: com quadro longo (abaixo de ~12 fps) a mola explode e a câmera sai do mapa para sempre
+            for (float left = Mathf.Min(dt, 0.25f); left > 0f; left -= 0.02f)
+            {
+                float h = Mathf.Min(left, 0.02f);
+                _punchVel += (-punchStiffness * _punch - punchDamping * _punchVel) * h;
+                _punch += _punchVel * h;
+            }
+            _punch = Mathf.Clamp(_punch, -2f, 2f);
 
             // zoom de GO/ultrapassagem volta a zero
             _zoom = Mathf.SmoothDamp(_zoom, 0f, ref _zoomVel, 0.22f, Mathf.Infinity, dt);

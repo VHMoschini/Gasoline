@@ -19,3 +19,14 @@ MonoBehaviour:
   colorMaterial: {fileID: 0}
   showcaseObj: {fileID: 184689959657717171, guid: eb11b3fab2621594e8d65a4c93a17075, type: 3}
   carObject: {fileID: 3923815022130722906, guid: 947bd8924201a994aa678d07ea7a76fd, type: 3}
+  displayName: Grade de teto
+  icon: {fileID: 21300000, guid: 656ab7956c519b44fafff78debaffb11, type: 3}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: 0
+    accel: -1
+    drift: 0
+    weight: 1

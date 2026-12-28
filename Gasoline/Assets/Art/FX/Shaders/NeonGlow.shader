@@ -1,6 +1,7 @@
 // Brilho dos letreiros, placas e postes. Tudo numa malha por célula, aditivo, sem textura.
 //  uv0 = canto (-1..1); uv1.x = raio, uv1.y = tipo (0 halo preso na placa, 1 ponto que vira rastro);
-//  uv1.zw = miolo cheio do halo (0..1). O rastro estica o ponto na direção em que ele passou
+//  uv1.zw = miolo cheio do halo (0..1). Tipo 2 = facho de luz no ar: normal = eixo, uv1 = raio no fim,
+//  2, raio na origem, comprimento; é um cartão que gira no eixo para encarar a câmera. O rastro estica o ponto na direção em que ele passou
 //  pela tela: _GasStreak (mundo, m) = velocidade da câmera x tempo de exposição, vem do CityGlow.
 Shader "Gasoline/NeonGlow"
 {
@@ -8,6 +9,7 @@ Shader "Gasoline/NeonGlow"
     {
         _Halo ("Força do halo", Range(0,2)) = 0.6
         _Point ("Força do ponto/rastro", Range(0,3)) = 1.5
+        _Shaft ("Força do facho", Range(0,1)) = 0.5
         _Far ("Some a partir de (m)", Float) = 190
     }
     SubShader
@@ -23,9 +25,9 @@ Shader "Gasoline/NeonGlow"
             #pragma fragment frag
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
-            half _Halo, _Point; float _Far; float4 _GasStreak;
+            half _Halo, _Point, _Shaft, _GasShaftOff; float _Far; float4 _GasStreak;
             struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; float2 uv:TEXCOORD0; float4 d:TEXCOORD1; };
-            struct v2f { float4 pos:SV_POSITION; half3 col:COLOR0; half4 uv:TEXCOORD0; half fill:TEXCOORD1; };
+            struct v2f { float4 pos:SV_POSITION; half3 col:COLOR0; half4 uv:TEXCOORD0; half fill:TEXCOORD1; half3 beam:TEXCOORD2; };
             v2f vert (appdata v)
             {
                 v2f o;
@@ -35,7 +37,27 @@ Shader "Gasoline/NeonGlow"
                 float4 p;
                 half k;
                 half2 core = v.d.zw;
-                if (v.d.y < 0.5)
+                half3 beam = 0;
+                if (v.d.y > 1.5)
+                {
+                    // todos os vértices usam o meio do facho para distância e força: o cartão não deforma
+                    float3 mid = w + v.normal * v.d.w * 0.5;
+                    toCam = _WorldSpaceCameraPos - mid;
+                    dist = length(toCam);
+                    float3 dir = toCam / dist;
+                    float3 side = cross(v.normal, dir);
+                    float sl = max(length(side), 1e-3);
+                    float2 flat = v.normal.xz;
+                    float fl = length(flat);
+                    half front = fl > 0.1 ? abs(dot(flat / fl, dir.xz)) : 1;   // letreiro visto de lado: facho estreito
+                    float t = v.uv.y * 0.5 + 0.5;
+                    float rad = lerp(v.d.z, v.d.x, t) * lerp(0.4, 1, front);
+                    p = mul(UNITY_MATRIX_VP, float4(w + v.normal * v.d.w * t + side / sl * v.uv.x * rad, 1));
+                    k = _Shaft * (1 - _GasShaftOff) * smoothstep(0.25, 0.7, sl) * lerp(0.5, 1, front);
+                    beam = half3(v.uv.x * rad, rad, t);
+                    core = 0;
+                }
+                else if (v.d.y < 0.5)
                 {
                     p = mul(UNITY_MATRIX_VP, float4(w, 1));
                     k = _Halo * saturate(dot(v.normal, toCam / dist) * 3.0);
@@ -70,11 +92,17 @@ Shader "Gasoline/NeonGlow"
                 o.pos = p;
                 o.col = v.color.rgb * k;
                 o.uv = half4(v.uv, core);
+                o.beam = beam;
                 o.fill = v.d.y < 0.5 ? 0.16 : 1;
                 return o;
             }
             fixed4 frag (v2f i) : SV_Target
             {
+                if (i.beam.y > 0.001)
+                {
+                    half x = i.beam.x / i.beam.y, side = saturate(1 - x * x), down = saturate(1 - i.beam.z);   // sem saturate a borda dá NaN, e o bloom HDR espalha
+                    return fixed4(i.col * side * side * down * sqrt(down) * saturate(i.beam.z * 14 + 0.25), 1);
+                }
                 half2 q = max(abs(i.uv.xy) - i.uv.zw, 0) / (1 - i.uv.zw);
                 half e = length(q), f = saturate(1 - e);
                 // por cima da própria placa o halo é fraco: o preto continua preto e a letra legível

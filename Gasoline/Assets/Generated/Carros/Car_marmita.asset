@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8fde9dbcffa70c4ca1ac1a51940d94e, type: 3}
+  m_Name: Car_marmita
+  m_EditorClassIdentifier: Assembly-CSharp::Gasoline.Cars.CarModelData
+  id: marmita
+  displayName: Marmita
+  body: {fileID: 991224792478226232, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  parts:
+  - id: Bumper_Cromado
+    mesh: {fileID: -5024704490487873519, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Bumper_Drift
+    mesh: {fileID: -7937051145567457733, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Bumper_Rali
+    mesh: {fileID: -1793428221948830514, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Bumper_Rua
+    mesh: {fileID: 3743489140728660689, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Bumper_Serie
+    mesh: {fileID: 4671199049887645269, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Extra_Bagageiro
+    mesh: {fileID: -5320627658274988817, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Extra_BarraLuz
+    mesh: {fileID: -7352908671564145306, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Extra_Mala
+    mesh: {fileID: -5902817573964605237, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Extra_Scoop
+    mesh: {fileID: 6413167615307374097, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Extra_Serie
+    mesh: {fileID: -931173541927457080, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Extra_Snorkel
+    mesh: {fileID: 4042879759098895993, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Livery_Bicolor
+    mesh: {fileID: 1313715366112745826, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Livery_Faixas
+    mesh: {fileID: 2407469932247089474, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Livery_Lateral
+    mesh: {fileID: 8989822129128754229, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Livery_Raio
+    mesh: {fileID: 7163776847802723298, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Spoiler_Arco
+    mesh: {fileID: 1019189110664857967, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Spoiler_AsaGT
+    mesh: {fileID: -1903297687856087405, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Spoiler_Dupla
+    mesh: {fileID: -7132548682646163827, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  - id: Spoiler_Rabeta
+    mesh: {fileID: -4298343755653814380, guid: 99bc1c3d42eaf9947a8674f8807cb4a2, type: 3}
+  stockWheel: {fileID: 4765339251956440231, guid: 6893d2eacc1b68b49a371936470e047e, type: 3}
+  wheelMaterial: {fileID: 2100000, guid: fc91652d7a1f0b34ba669239cac49298, type: 2}
+  defaultPaint: {fileID: 2100000, guid: d4fa1e9e47e85d545afa76f54eb34c71, type: 2}
+  stats:
+    speed: -2
+    accel: -4
+    drift: 1
+    weight: 5
+  wheelRadius: 0.325
+  wheelBase: 2.24
+  track: 0.773
+  tyreWidth: 0.23
+  halfWidth: 0.9
+  nose: 2.02
+  tail: -1.92
+  roof: 1.66
+  hood: 1.2611275
+  spoilerZ: -1.42
+  spoilerY: 1.7049999

@@ -56,6 +56,7 @@ namespace Gasoline.FX
             {
                 state.Impact += OnImpact;
                 state.Landed += OnLanded;
+                state.Jumped += OnJumped;
                 state.DriftEnded += OnDriftEnded;
             }
             RaceSignals.ParticipantExploded += OnExploded;
@@ -68,6 +69,7 @@ namespace Gasoline.FX
             {
                 state.Impact -= OnImpact;
                 state.Landed -= OnLanded;
+                state.Jumped -= OnJumped;
                 state.DriftEnded -= OnDriftEnded;
             }
             RaceSignals.ParticipantExploded -= OnExploded;
@@ -108,6 +110,8 @@ namespace Gasoline.FX
             float a = Mathf.Min(vy * squashPerMS, maxSquash) * 14f;
             _v += new Vector3(a * 0.5f, -a, a * 0.35f);
         }
+
+        private void OnJumped() { _v += new Vector3(-1.3f, 3.6f, -0.9f); }   // estica para cima
 
         private void OnDriftEnded(float seconds)
         {

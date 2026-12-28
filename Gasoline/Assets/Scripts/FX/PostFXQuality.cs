@@ -11,6 +11,7 @@ namespace Gasoline.FX
     ///   Médio: Race_Mobile (Bloom fastMode leve + Color Grading LDR + vinheta leve).
     ///   Alto:  Race_High (o mesmo com bloom completo) + pulso de aberração
     ///          cromática (fastMode) no boost do jogador.
+    /// Mapa noturno usa Race_Night_*: câmera HDR, ACES e neon acima de 1 para o bloom pegar.
     /// Nunca AO, SSR, lens distortion nem motion blur no celular.
     /// </summary>
     [RequireComponent(typeof(PostProcessLayer))]
@@ -20,10 +21,17 @@ namespace Gasoline.FX
         public PostProcessProfile mobileProfile;
         public PostProcessProfile highProfile;
 
+        [Header("Noite (câmera HDR + ACES)")]
+        public bool hdr;
+        [Tooltip("Quanto o neon passa de 1 (só com HDR).")]
+        public float emissive = 0.5f;
+
         [Header("Pulso de boost (só Alto)")]
         public float boostAberration = 0.35f;
         public float boostPulseTime = 0.7f;
 
+        private static readonly int EmissiveId = Shader.PropertyToID("_GasEmissive");
+        private static readonly int ShaftOffId = Shader.PropertyToID("_GasShaftOff");
         private PostProcessLayer _layer;
         private FXQuality.Tier _tier = (FXQuality.Tier)(-1);
         private ChromaticAberration _ca;
@@ -38,6 +46,9 @@ namespace Gasoline.FX
 
         private void OnDisable()
         {
+            Shader.SetGlobalFloat(EmissiveId, 0f);
+            Shader.SetGlobalFloat(ShaftOffId, 0f);
+            _tier = (FXQuality.Tier)(-1);
             if (_player != null) _player.BoostStarted -= OnBoost;
             _player = null;
         }
@@ -48,6 +59,9 @@ namespace Gasoline.FX
             _ca = null;
             bool on = tier != FXQuality.Tier.Low && volume != null;
             _layer.enabled = on;
+            GetComponent<Camera>().allowHDR = on && hdr;
+            Shader.SetGlobalFloat(EmissiveId, on && hdr ? emissive : 0f);
+            Shader.SetGlobalFloat(ShaftOffId, tier == FXQuality.Tier.Low ? 1f : 0f);
             if (volume != null) volume.enabled = on;
             if (!on) return;
 

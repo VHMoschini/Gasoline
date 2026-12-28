@@ -19,3 +19,14 @@ MonoBehaviour:
   colorMaterial: {fileID: 2100000, guid: 2bad0c25ceb147f459adb626b5b03b1e, type: 2}
   showcaseObj: {fileID: 0}
   carObject: {fileID: 0}
+  displayName: Marrom
+  icon: {fileID: 0}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: 0
+    accel: 0
+    drift: 0
+    weight: 0

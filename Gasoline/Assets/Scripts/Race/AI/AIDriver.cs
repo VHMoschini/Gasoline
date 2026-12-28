@@ -95,6 +95,8 @@ namespace Gasoline.AI
         private void OnRespawned(RaceParticipant who)
         {
             if (who != participant) return;
+            if (_machine.CurrentId == AIState.Recovering) _machine.Change(AIState.Racing);   // já está na pista: nada de ré
+            _stuckTimer = 0f;
             _committed = null;
             _nodeHint = who.NodeHint;
         }
@@ -228,6 +230,8 @@ namespace Gasoline.AI
             if (p != null && throttle > 0f && radius < 45f && Mathf.Abs(angle) > 14f && currentSpeed > 20f)
                 handbrake = 1f;
 
+            if (AtFinishArea) { throttle = currentSpeed > 3f ? -0.8f : 0f; handbrake = 0f; }
+
             _input.Set(steer, throttle, handbrake);
             _input.boost = WantsBoost(throttle, angle);
         }
@@ -321,6 +325,7 @@ namespace Gasoline.AI
             while (walked < lookAhead)
             {
                 int next = PathWrap(cursor + 1);
+                if (next == cursor) break;   // fim de um traçado de ponto a ponto
                 walked += Vector3.Distance(PathNode(cursor).position,
                                            PathNode(next).position);
                 cursor = next;
@@ -492,13 +497,20 @@ namespace Gasoline.AI
             return false;
         }
 
+        /// <summary>Já chegou numa pista sem voltas: freia antes do fim da rua.</summary>
+        private bool AtFinishArea
+        {
+            get { return track != null && track.pointToPoint && participant != null && participant.finished; }
+        }
+
         private bool DetectStuck(float dt)
         {
+            if (AtFinishArea) return false;
             float speed = participant != null ? participant.SpeedKmh : 0f;
             if (speed < 4f) _stuckTimer += dt;
             else _stuckTimer = 0f;
 
-            return _stuckTimer > 2.2f;
+            return _stuckTimer > 1.2f;
         }
 
         private void OnDrawGizmos()

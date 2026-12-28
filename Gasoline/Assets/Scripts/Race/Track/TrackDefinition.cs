@@ -21,6 +21,13 @@ namespace Gasoline.Track
         [Header("Traçado principal (loop fechado)")]
         public List<TrackNode> nodes = new List<TrackNode>();
 
+        [Tooltip("Corrida de ponto a ponto: o traçado começa no primeiro nó e acaba no último, sem voltas.")]
+        public bool pointToPoint;
+        [Tooltip("Frações do traçado em que ficam a largada e a chegada (só ponto a ponto).")]
+        public float startFraction = 0f, finishFraction = 1f;
+        [Tooltip("Voltas quando a corrida não vem do menu. 0 = usa o RaceConfig.")]
+        public int raceLaps = 0;
+
         [Header("Rotas alternativas / desvios")]
         public List<TrackBranch> branches = new List<TrackBranch>();
 
@@ -170,7 +177,7 @@ namespace Gasoline.Track
                 TrackNode n = _active[i];
                 n.distance = _activeLength;
 
-                int next = (i + 1) % _active.Count;
+                int next = WrapIndex(i + 1);
                 _activeLength += Vector3.Distance(_active[i].position, _active[next].position);
 
                 // curvatura aproximada a partir do ângulo com o nó seguinte
@@ -192,12 +199,13 @@ namespace Gasoline.Track
         public TrackNode GetActiveNode(int index)
         {
             if (_active.Count == 0) return new TrackNode(transform.position, Vector3.forward, 12f);
-            return _active[((index % _active.Count) + _active.Count) % _active.Count];
+            return _active[WrapIndex(index)];
         }
 
         public int WrapIndex(int index)
         {
             if (_active.Count == 0) return 0;
+            if (pointToPoint) return Mathf.Clamp(index, 0, _active.Count - 1);
             return ((index % _active.Count) + _active.Count) % _active.Count;
         }
 
@@ -251,7 +259,47 @@ namespace Gasoline.Track
             float segLen = seg.magnitude;
             float t = segLen > 0.001f ? Mathf.Clamp01(Vector3.Dot(position - a.position, seg / segLen) / segLen) : 0f;
 
+            float alternate;
+            if (OnAlternate(position, (a.position - position).magnitude, ref hint, out alternate)) return alternate;
+
             return Mathf.Clamp01((a.distance + t * segLen) / _activeLength);
+        }
+
+        /// <summary>O ponto está numa rota alternativa sempre aberta (e não no traçado principal)?</summary>
+        public bool IsOnAlternate(Vector3 position)
+        {
+            if (branches.Count == 0) return false;
+            int hint = 0;
+            float fraction;
+            return OnAlternate(position, float.MaxValue, ref hint, out fraction);
+        }
+
+        /// <summary>
+        /// Progresso de quem está numa rota alternativa: interpola entre a entrada e a saída dela, para o
+        /// atalho não congelar nem saltar a posição do carro.
+        /// </summary>
+        private bool OnAlternate(Vector3 position, float mainDistance, ref int hint, out float fraction)
+        {
+            fraction = 0f;
+            for (int i = 0; i < branches.Count; i++)
+            {
+                TrackBranch br = branches[i];
+                if (!br.alternate || br.isOpen || br.nodes.Length < 2 || br.exitNode <= br.entryNode) continue;
+                int best = 0;
+                float bestDist = float.MaxValue;
+                for (int n = 0; n < br.nodes.Length; n++)
+                {
+                    float d = (br.nodes[n].position - position).sqrMagnitude;
+                    if (d < bestDist) { bestDist = d; best = n; }
+                }
+                bestDist = Mathf.Sqrt(bestDist);
+                if (bestDist > br.nodes[best].width * 0.5f + 6f || bestDist >= mainDistance) continue;
+                float t = (float)best / (br.nodes.Length - 1);
+                hint = WrapIndex(Mathf.RoundToInt(Mathf.Lerp(br.entryNode, br.exitNode, t)));
+                fraction = Mathf.Lerp(ActiveNodeFraction(br.entryNode), ActiveNodeFraction(br.exitNode), t);
+                return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -319,7 +367,7 @@ namespace Gasoline.Track
             if (nodes.Count < 2) return;
 
             Gizmos.color = new Color(0.2f, 1f, 0.4f, 0.9f);
-            for (int i = 0; i < nodes.Count; i++)
+            for (int i = 0; i < nodes.Count - (pointToPoint ? 1 : 0); i++)
             {
                 Vector3 a = nodes[i].position;
                 Vector3 b = nodes[(i + 1) % nodes.Count].position;

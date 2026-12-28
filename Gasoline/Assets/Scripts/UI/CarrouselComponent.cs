@@ -21,6 +21,8 @@ public class CarrouselComponent : MonoBehaviour
     [SerializeField] private RectTransform[] points;
     [SerializeField] private PoolInstantiator instantiator;
     [SerializeField] private MeshRenderer renderer;
+    [Tooltip("Carro da garagem: monta a peça escolhida.")]
+    [SerializeField] private Gasoline.Cars.CarModel model;
 
     [Space(10)]
     [SerializeField] private GameObject signTag;
@@ -28,6 +30,13 @@ public class CarrouselComponent : MonoBehaviour
     [SerializeField] internal List<Item> items;
     [SerializeField] internal bool isStore = false;
     private int selectedItemIndex;
+
+    /// <summary>Item que ficou no meio do carrossel; o bool diz se é na loja.</summary>
+    public static event Action<ItemData, bool> Selected;
+
+    // lista inteira do carrossel e qual dela está no meio: cabem mais itens do que lugares na tela
+    private List<Item> _all = new List<Item>();
+    private int _center;
 
 
 
@@ -72,6 +81,7 @@ public class CarrouselComponent : MonoBehaviour
         if (i < 0 || items[i].acquired) return;
 
         items[i] = new Item { data = data, acquired = true };
+        _all = items;
         PlayerDatabase.AddInventory(data);
 
         // marca todas as cópias do item no carrossel sem mudar o que está no meio
@@ -92,14 +102,8 @@ public class CarrouselComponent : MonoBehaviour
         CleanItems();
         carrouselItems = new List<CarrouselItem>();
 
-        if (!isStore && !items[0].data.isColor)
-        {
-            var itemDatas = PlayerDatabase.GetItemsByType(items[0].data.type);
-            if (itemDatas.Count == 0)
-            {
-                return;
-            }
-        }
+        _all = isStore || items[0].data.isColor ? items : Owned();
+        if (_all.Count == 0) return;
 
         foreach (var i in points)
         {
@@ -122,36 +126,36 @@ public class CarrouselComponent : MonoBehaviour
 
             ShowAcquired(i.acquired);
         }
-
+        Announce();
     }
+
+    /// <summary>O que o jogador pode usar: o que já vem liberado mais o que comprou.</summary>
+    private List<Item> Owned()
+    {
+        var bought = PlayerDatabase.GetItemsByType(items[0].data.type);
+        return items.Where(x => x.acquired || bought.Contains(x.data)).ToList();
+    }
+
+    public static ItemData LastItem { get; private set; }
+    public static bool LastIsStore { get; private set; }
+
+    private void Announce()
+    {
+        LastItem = GetSelectedItem().data;
+        LastIsStore = isStore;
+        if (Selected != null) Selected(LastItem, isStore);
+    }
+
+    private int Wrap(int i) { return (i % _all.Count + _all.Count) % _all.Count; }
 
     private void InitializeItems(List<Item> _items, List<CarrouselItem> _carrouselItems)
     {
-        var itemsToInitialize = _items;
-
-        if (!isStore && !_items[0].data.isColor)
-        {
-            var itemDatas = PlayerDatabase.GetItemsByType(items[0].data.type);
-
-            if (itemDatas == null)
-            {
-                CleanItems();
-                carrouselItems = null;
-                return;
-            }
-
-            itemsToInitialize = itemDatas.Select(x => new Item() { data = x }).ToList();
-        }
-
-        int itemIndex = 0;
-
-        foreach (var item in _carrouselItems)
-        {
-            if (itemIndex == itemsToInitialize.Count) itemIndex = 0;
-
-            item.initializeItem(itemsToInitialize[itemIndex]);
-            itemIndex++;
-        }
+        // abre com o que está em uso no meio
+        ItemData used = isStore ? null : PlayerDatabase.GetEquipedItemsByType(_items[0].data.type);
+        _center = Mathf.Max(0, _all.FindIndex(x => x.data == used));
+        int half = _carrouselItems.Count / 2;
+        for (int k = 0; k < _carrouselItems.Count; k++)
+            _carrouselItems[k].initializeItem(_all[Wrap(_center + k - half)]);
     }
 
     public void RollItemsPublic(bool toLeft)
@@ -168,7 +172,7 @@ public class CarrouselComponent : MonoBehaviour
 
     private void RollItems(direction _direction)
     {
-        if (carrouselItems.Count == 0) return;
+        if (carrouselItems == null || carrouselItems.Count == 0) return;
 
         CarrouselItem itemToMove = null;
         int newIndex = 0;
@@ -191,6 +195,10 @@ public class CarrouselComponent : MonoBehaviour
 
         carrouselItems.Move(itemToMove, newIndex);
 
+        int step = _direction == direction.LEFT ? 1 : -1;
+        _center = Wrap(_center + step);
+        itemToMove.initializeItem(_all[Wrap(_center + step * (carrouselItems.Count / 2))]);
+
         for (int i = 0; i < carrouselItems.Count; i++)
         {
             if (carrouselItems[i] == itemToMove)
@@ -212,17 +220,13 @@ public class CarrouselComponent : MonoBehaviour
 
         }
 
-        if (GetSelectedItem().data.carObject && !isStore)
+        if (!isStore)
         {
-            instantiator.instantiate(GetSelectedItem().data.carObject);
             PlayerDatabase.EquipItem(GetSelectedItem().data);
+            if (model != null) model.ApplyPlayer();
         }
 
-        if (GetSelectedItem().data.colorMaterial && GetSelectedItem().data.isColor)
-        {
-            renderer.material = GetSelectedItem().data.colorMaterial;
-            PlayerDatabase.EquipItem(GetSelectedItem().data);
-        }
+        Announce();
     }
 
     internal Item GetSelectedItem()

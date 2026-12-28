@@ -62,6 +62,8 @@ namespace Gasoline.Combat
             if (p == null || p.car == null || p.GetComponent<CarBoost>() != null) return;
             CarBoost boost = p.gameObject.AddComponent<CarBoost>();
             boost.Init(this, p);
+            boost.Jump = p.gameObject.AddComponent<CarJump>();
+            boost.Jump.Init(config, boost, p);
             Cars.Add(boost);
         }
 
@@ -129,35 +131,9 @@ namespace Gasoline.Combat
                 return;
             }
 
-            int start = track.ClosestActiveNodeFull(where);
-            position = Vector3.zero;
-            float bestRoom = -1f;
-            int bestIndex = start;
-            for (int back = 0; back <= 6 && bestRoom < 9f; back++)
-            {
-                TrackNode n = track.GetActiveNode(start - back);
-                for (int lane = 0; lane < 3; lane++)
-                {
-                    Vector3 p = n.PointAt(lane == 0 ? 0f : (lane == 1 ? -0.45f : 0.45f));
-                    float room = Room(who, p);
-                    if (room > bestRoom + 0.01f) { bestRoom = room; position = p; bestIndex = start - back; }
-                }
-            }
-
-            Vector3 ahead = track.GetActiveNode(bestIndex + 1).position - track.GetActiveNode(bestIndex).position;
-            rotation = ahead.sqrMagnitude > 0.01f ? Quaternion.LookRotation(ahead) : who.transform.rotation;
-        }
-
-        private float Room(CarBoost who, Vector3 point)
-        {
-            float best = 100f;
-            for (int i = 0; i < Cars.Count; i++)
-            {
-                CarBoost o = Cars[i];
-                if (o == null || o == who || o.Exploded) continue;
-                best = Mathf.Min(best, Vector3.Distance(o.Position, point));
-            }
-            return best;
+            RaceParticipant p = who.GetComponent<RaceParticipant>();
+            TrackReset.FindSpot(track, RaceDirector.Instance.Participants, p,
+                TrackReset.NodeNear(track, p, where), out position, out rotation);
         }
     }
 }

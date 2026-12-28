@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45c6a0d0999b8e54ebc093b594154e72, type: 3}
+  m_Name: Extra_Bagageiro
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  type: 5
+  color: {r: 0, g: 0, b: 0, a: 0}
+  isColor: 0
+  isIcon: 1
+  colorMaterial: {fileID: 0}
+  showcaseObj: {fileID: 6115850120686035250, guid: 6b0a66ac698db9f49a43d552821d2676, type: 3}
+  carObject: {fileID: 0}
+  displayName: Bagageiro
+  icon: {fileID: 21300000, guid: 742fa2d3abc2b6040b032122a551b269, type: 3}
+  partId: Extra_Bagageiro
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: -2
+    accel: 0
+    drift: 0
+    weight: 2

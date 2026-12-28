@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45c6a0d0999b8e54ebc093b594154e72, type: 3}
+  m_Name: Wheel_Raiada
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  type: 0
+  color: {r: 0, g: 0, b: 0, a: 0}
+  isColor: 0
+  isIcon: 1
+  colorMaterial: {fileID: 0}
+  showcaseObj: {fileID: 849988140899914329, guid: 98e8696c841b7b947b728029c2e38bd1, type: 3}
+  carObject: {fileID: 0}
+  displayName: Raiada
+  icon: {fileID: 21300000, guid: 985a435b5e1bc34479949a5f55c9a693, type: 3}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 9039357469268392855, guid: 6893d2eacc1b68b49a371936470e047e, type: 3}
+  wheelMaterial: {fileID: 2100000, guid: fc91652d7a1f0b34ba669239cac49298, type: 2}
+  stats:
+    speed: 0
+    accel: 1
+    drift: 0
+    weight: -1

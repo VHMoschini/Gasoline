@@ -19,3 +19,14 @@ MonoBehaviour:
   colorMaterial: {fileID: 0}
   showcaseObj: {fileID: 312298635403311858, guid: f68c54ae184d4df4cb7bf3e9cf3dcb77, type: 3}
   carObject: {fileID: 4377766662926870576, guid: 9e8170807fa20f644a351f9db02f48b1, type: 3}
+  displayName: Motor exposto
+  icon: {fileID: 21300000, guid: c1dde90da6d24914ba95deb6c0b5f9b4, type: 3}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: 0
+    accel: 1
+    drift: 0
+    weight: -1

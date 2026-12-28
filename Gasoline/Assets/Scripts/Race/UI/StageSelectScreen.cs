@@ -84,7 +84,7 @@ namespace Gasoline.UI
             TrackCatalogEntry e = _tracks[_index];
             nameText.text = e.displayName.ToUpper();
             descriptionText.text = e.description;
-            infoText.text = e.recommendedLaps + (e.recommendedLaps == 1 ? " VOLTA" : " VOLTAS");
+            infoText.text = e.pointToPoint ? "PONTO A PONTO" : e.recommendedLaps + (e.recommendedLaps == 1 ? " VOLTA" : " VOLTAS");
             preview.enabled = e.preview != null;
             preview.sprite = e.preview;
             if (e.preview != null)

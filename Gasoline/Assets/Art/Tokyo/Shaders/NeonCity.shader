@@ -24,6 +24,7 @@ Shader "Gasoline/NeonCity"
             #include "UnityCG.cginc"
             sampler2D _MainTex; float4 _MainTex_ST;
             half _Emission, _Base, _MaskScale, _VertexRange; fixed4 _Color; fixed4 _LightColor0;
+            half _GasEmissive;   // brilho acima de 1, só com câmera HDR (PostFXQuality): é o que o bloom pega
             struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; half3 lit:TEXCOORD1; UNITY_FOG_COORDS(2) };
             v2f vert (appdata v)
@@ -45,6 +46,9 @@ Shader "Gasoline/NeonCity"
                 half3 neon = t.rgb * _Emission;
                 neon /= max(1, max(neon.r, max(neon.g, neon.b)) * 0.9);   // estoura sem trocar de cor (âmbar não vira amarelo)
                 neon *= lerp(1, _Color.rgb, 0.8);
+                // ACES lava as cores fortes (vermelho vira laranja): entra nele com a cor mais pura
+                half lo = min(neon.r, min(neon.g, neon.b));
+                neon = max(0, neon - lo * _GasEmissive * 0.75) * (1 + _GasEmissive * m);
                 fixed4 c = fixed4(lerp(t.rgb * i.lit, neon, m), 1);
                 half3 semNevoa = c.rgb;
                 UNITY_APPLY_FOG(i.fogCoord, c);

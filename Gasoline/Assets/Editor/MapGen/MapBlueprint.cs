@@ -38,6 +38,9 @@ namespace Gasoline.EditorTools
 
         /// <summary>Cria um portão/tapume na entrada, removido quando a rota abre.</summary>
         public bool gateAtEntry = true;
+
+        /// <summary>Rota sempre aberta, paralela à principal (ver <see cref="Gasoline.Track.TrackBranch.alternate"/>).</summary>
+        public bool alternate = false;
     }
 
     /// <summary>Regra de decoração: espalha prefabs ao longo da pista.</summary>
@@ -399,6 +402,14 @@ namespace Gasoline.EditorTools
         public bool visibleWalls = false;
         public int checkpointCount = 12;
 
+        /// <summary>Trechos sem checkpoint (onde existe uma rota alternativa).</summary>
+        public List<SegmentRange> checkpointSkips = new List<SegmentRange>();
+
+        /// <summary>Pista aberta, sem voltas: larga a startMeters do início e chega a finishMeters do fim.</summary>
+        public bool pointToPoint = false;
+        public float startMeters = 0f;
+        public float finishMeters = 0f;
+
         // ---- Regras ----
         public int laps = 3;
         public int gridSize = 6;
@@ -433,6 +444,9 @@ namespace Gasoline.EditorTools
         public bool fog = true;
         public Color fogColor = new Color(0.62f, 0.68f, 0.76f);
         public float fogDensity = 0.0025f;
+
+        /// <summary>Caixas onde a parede invisível da pista não é criada (saída secreta, rampa).</summary>
+        public List<Bounds> wallGaps = new List<Bounds>();
 
         // ---- Estrutura destrutível ----
         /// <summary>

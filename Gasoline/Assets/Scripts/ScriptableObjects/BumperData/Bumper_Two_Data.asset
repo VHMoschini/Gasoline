@@ -19,3 +19,14 @@ MonoBehaviour:
   colorMaterial: {fileID: 0}
   showcaseObj: {fileID: 7729093081201719538, guid: 0ea4d155ee8a94247a82f7f4ce1ef1ff, type: 3}
   carObject: {fileID: 1007393849935315985, guid: 86e0572d7142c294789af31a10885699, type: 3}
+  displayName: "Frente com far\xF3is"
+  icon: {fileID: 21300000, guid: 8278c7ea121b5dc4d896b53dd1657f5f, type: 3}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: -1
+    accel: 0
+    drift: 0
+    weight: 1

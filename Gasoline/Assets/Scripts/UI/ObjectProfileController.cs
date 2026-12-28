@@ -17,20 +17,13 @@ public class ObjectProfileController : MonoBehaviour
 
     private void RefreshObjsProfile()
     {
+        if (objects.Count == 0) return;
+        // um objeto pode servir a mais de uma categoria (a mesma câmera, por exemplo)
+        List<GameObject> active = objects[actualIndex].objs;
         for (int i = 0; i < objects.Count; i++)
-        {
-            bool activeState = false;
-
-            if (actualIndex == i)
-            {
-                activeState = true;
-            }
-
             foreach (GameObject obj in objects[i].objs)
-            {
-                obj.SetActive(activeState);
-            }
-        }
+                if (!active.Contains(obj)) obj.SetActive(false);
+        foreach (GameObject obj in active) obj.SetActive(true);
     }
 
     /// <summary>Vai direto para um perfil (toque no ícone).</summary>

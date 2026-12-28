@@ -26,6 +26,8 @@ namespace Gasoline.EditorTools
 
         public const string MobileProfilePath = ProfileDir + "/Race_Mobile.asset";
         public const string HighProfilePath = ProfileDir + "/Race_High.asset";
+        public const string NightMobileProfilePath = ProfileDir + "/Race_Night_Mobile.asset";
+        public const string NightHighProfilePath = ProfileDir + "/Race_Night_High.asset";
 
         private const string SyntyFX = "Assets/External Assets/PolygonStreetRacer/Prefabs/FX/";
         private const string SyntyMisc = "Assets/External Assets/PolygonStreetRacer/Scenes/Textures/Misc/";
@@ -177,6 +179,54 @@ namespace Gasoline.EditorTools
         {
             BuildProfile(MobileProfilePath, false);
             BuildProfile(HighProfilePath, true);
+            BuildProfile(NightMobileProfilePath, false);
+            BuildProfile(NightHighProfilePath, true);
+            NightProfile(NightMobileProfilePath, false);
+            NightProfile(NightHighProfilePath, true);
+        }
+
+        /// <summary>Noite: ACES (pede câmera HDR) e bloom que pega só o que emite luz.</summary>
+        private static void NightProfile(string path, bool high)
+        {
+            PostProcessProfile p = AssetDatabase.LoadAssetAtPath<PostProcessProfile>(path);
+            Bloom bloom = Get<Bloom>(p);
+            bloom.intensity.Override(high ? 2.5f : 2.2f);
+            bloom.threshold.Override(0.95f);
+            bloom.softKnee.Override(0.45f);
+            bloom.diffusion.Override(high ? 7f : 6f);
+
+            ColorGrading cg = Get<ColorGrading>(p);
+            cg.gradingMode.Override(GradingMode.HighDefinitionRange);
+            cg.tonemapper.Override(Tonemapper.ACES);
+            cg.postExposure.Override(0.5f);
+            cg.temperature.Override(0f);
+            cg.saturation.Override(26f);
+            cg.contrast.Override(0f);
+            EditorUtility.SetDirty(p);
+        }
+
+        /// <summary>
+        /// Liga o visual noturno na câmera do mapa. O HDR do Android vem desligado no projeto; aqui
+        /// ele fica disponível em R11G11B10 (mesmos 32 bits por pixel) e cada câmera decide se usa.
+        /// </summary>
+        public static void UseNightLook(PostFXQuality q)
+        {
+            EnsureProfiles();
+            q.mobileProfile = AssetDatabase.LoadAssetAtPath<PostProcessProfile>(NightMobileProfilePath);
+            q.highProfile = AssetDatabase.LoadAssetAtPath<PostProcessProfile>(NightHighProfilePath);
+            q.hdr = true;
+            if (q.volume != null) { q.volume.sharedProfile = q.mobileProfile; EditorUtility.SetDirty(q.volume); }
+            EditorUtility.SetDirty(q);
+
+            UnityEditor.Build.NamedBuildTarget android = UnityEditor.Build.NamedBuildTarget.Android;
+            foreach (UnityEngine.Rendering.GraphicsTier t in System.Enum.GetValues(typeof(UnityEngine.Rendering.GraphicsTier)))
+            {
+                UnityEditor.Rendering.TierSettings s = UnityEditor.Rendering.EditorGraphicsSettings.GetTierSettings(android, t);
+                if (s.hdr) continue;
+                s.hdr = true;
+                s.hdrMode = UnityEngine.Rendering.CameraHDRMode.R11G11B10;
+                UnityEditor.Rendering.EditorGraphicsSettings.SetTierSettings(android, t, s);
+            }
         }
 
         private static void BuildProfile(string path, bool high)

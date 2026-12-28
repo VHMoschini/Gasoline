@@ -88,6 +88,19 @@ namespace Gasoline.EditorTools
             UnityEventTools.AddPersistentListener(MakeButton(bt, face).onClick, pause.Pause);
             pause.pauseButton = bt.gameObject;
 
+            // ---------- voltar à pista, embaixo da pausa ----------
+            RectTransform rs = Rect(safe, "Bt_Reset", new Vector2(1f, 1f), new Vector2(-40f, -228f), new Vector2(110f, 96f));
+            Image rsFace = Img(rs, Trapezoid(), WithAlpha(Dark, 0.8f), true);
+            rsFace.pixelsPerUnitMultiplier = 2.4f;
+            rsFace.raycastPadding = new Vector4(-30f, -20f, -40f, 0f);
+            Img(Rect(rs, "Icon", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(62f, 62f)), ResetIcon(), Cream, false);
+            TextMeshProUGUI tip = Label(Rect(rs, "Label", new Vector2(0f, 0.5f), new Vector2(-250f, 0f), new Vector2(240f, 70f)), "PRESO?", 48f, TextAlignmentOptions.Right);
+            ResetCarButton reset = menus.gameObject.AddComponent<ResetCarButton>();
+            reset.group = rs.gameObject.AddComponent<CanvasGroup>();
+            reset.label = tip.gameObject;
+            tip.gameObject.SetActive(false);
+            UnityEventTools.AddPersistentListener(MakeButton(rs, rsFace).onClick, reset.Press);
+
             RectTransform panel = Stretch(menus, "PausePanel");
             Img(panel, null, new Color(0f, 0f, 0f, 0.72f), true);   // também segura o toque do joystick
             pause.panel = panel.gameObject;
@@ -131,7 +144,76 @@ namespace Gasoline.EditorTools
             // o joystick cobre a tela inteira: resultado e pausa precisam vir depois dele
             results.SetAsLastSibling();
             menus.SetAsLastSibling();
+            InstallIntro(hud);
             EditorUtility.SetDirty(hud);
+        }
+
+        // ------------------------------------------------------------------
+        // Abertura: cortes do mapa antes da contagem
+        // ------------------------------------------------------------------
+
+        public const string IntroPath = "Assets/Generated/Config/MapIntros.asset";
+
+        [MenuItem("Gasoline/Fluxo mobile/Instalar abertura e botão de pulo no mapa aberto", false, 82)]
+        public static void InstallIntroAndJump()
+        {
+            RaceHUD hud = Object.FindFirstObjectByType<RaceHUD>();
+            if (hud == null) { Debug.LogError("[MobileFlow] A cena aberta não tem RaceHUD."); return; }
+            InstallIntro(hud);
+            BoostHUD boost = hud.GetComponentInChildren<BoostHUD>(true);
+            if (boost != null) BoostCombatSetup.AddJumpButton(boost, hud);
+            EditorSceneManager.MarkSceneDirty(hud.gameObject.scene);
+        }
+
+        /// <summary>Fica logo abaixo da pausa: cobre joystick e botões, mas o painel de pausa abre por cima.</summary>
+        public static void InstallIntro(RaceHUD hud)
+        {
+            Transform canvas = hud.transform;
+            Transform old = canvas.Find("MapIntro");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            MapIntroShots shots = AssetDatabase.LoadAssetAtPath<MapIntroShots>(IntroPath);
+            if (shots == null)
+            {
+                shots = ScriptableObject.CreateInstance<MapIntroShots>();
+                AssetDatabase.CreateAsset(shots, IntroPath);
+            }
+
+            RectTransform root = Stretch(canvas, "MapIntro");
+            MapIntro intro = root.gameObject.AddComponent<MapIntro>();
+            intro.shots = shots;
+            RectTransform view = Stretch(root, "View");
+            Img(view, null, Color.clear, true);   // recebe o toque que pula
+            intro.view = view.gameObject;
+            intro.barTop = Bar(view, "BarTop", 1f);
+            intro.barBottom = Bar(view, "BarBottom", 0f);
+
+            RectTransform safe = Stretch(view, "SafeArea");
+            FitSafeArea(safe.gameObject);
+            intro.title = Label(Rect(safe, "Title", Vector2.zero, new Vector2(60f, 72f), new Vector2(1500f, 110f)), "", 96f, TextAlignmentOptions.BottomLeft);
+            intro.caption = Label(Rect(safe, "Caption", Vector2.zero, new Vector2(63f, 26f), new Vector2(1500f, 54f)), "", 44f, TextAlignmentOptions.BottomLeft);
+            Label(Rect(safe, "Skip", new Vector2(1f, 0f), new Vector2(-60f, 26f), new Vector2(700f, 56f)), "TOQUE PARA PULAR", 40f, TextAlignmentOptions.BottomRight);
+
+            Transform menus = canvas.Find(RaceMenusName), boost = canvas.Find("BoostHUD");
+            List<GameObject> hide = new List<GameObject> { hud.racePanel };
+            if (boost != null) hide.Add(boost.gameObject);
+            if (menus != null)
+            {
+                hide.Add(menus.Find("SafeArea").gameObject);
+                root.SetSiblingIndex(menus.GetSiblingIndex());
+            }
+            intro.hideDuring = hide.ToArray();
+            EditorUtility.SetDirty(hud);
+        }
+
+        private static RectTransform Bar(Transform parent, string name, float y)
+        {
+            RectTransform r = Stretch(parent, name);
+            r.anchorMin = new Vector2(0f, y > 0.5f ? 0.92f : 0f);
+            r.anchorMax = new Vector2(1f, y > 0.5f ? 1f : 0.18f);
+            r.pivot = new Vector2(0.5f, y);
+            r.offsetMin = r.offsetMax = Vector2.zero;
+            Img(r, null, Color.black, false);
+            return r;
         }
 
         // ------------------------------------------------------------------
@@ -171,7 +253,7 @@ namespace Gasoline.EditorTools
             starter.sceneLoader = loader;
             screen.starter = starter;
             screen.catalog = AssetDatabase.LoadAssetAtPath<TrackCatalog>("Assets/Generated/Config/TrackCatalog.asset");
-            screen.trackIds = new List<string> { "neontouge" };
+            screen.trackIds = new List<string> { "neontouge", "neonkaiju", "avalanche", "ferrovelho", "cozinha" };
             starter.catalog = screen.catalog;
 
             // mesma composição do menu: cena à direita, recorte escuro à esquerda
@@ -540,6 +622,38 @@ namespace Gasoline.EditorTools
         }
 
         /// <summary>O trapézio da garagem em branco, para poder pintar: o original é quase preto.</summary>
+        /// <summary>Seta em círculo, desenhada aqui para não depender de fonte.</summary>
+        private static Sprite ResetIcon()
+        {
+            const string path = "Assets/Textures/UI/UI_Reset.png";
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(path) == null)
+            {
+                const int N = 128;
+                Texture2D t = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float hit = 0f;
+                        for (int s = 0; s < 16; s++)
+                        {
+                            Vector2 p = new Vector2((x + (s % 4 + 0.5f) / 4f) / N - 0.5f, (y + (s / 4 + 0.5f) / 4f) / N - 0.5f);
+                            float a = Mathf.Repeat(Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg, 360f);
+                            bool ring = Mathf.Abs(p.magnitude - 0.31f) < 0.065f && (a > 80f || a < 20f);
+                            // ponta: triângulo no fim do arco, virado no sentido do relógio
+                            Vector2 q = p - new Vector2(0.31f * Mathf.Cos(80f * Mathf.Deg2Rad), 0.31f * Mathf.Sin(80f * Mathf.Deg2Rad));
+                            bool tip = q.x > -0.02f && q.x < 0.22f && Mathf.Abs(q.y) < 0.17f * (1f - (q.x + 0.02f) / 0.24f);
+                            if (ring || tip) hit += 1f / 16f;
+                        }
+                        t.SetPixel(x, y, new Color(1f, 1f, 1f, hit));
+                    }
+                File.WriteAllBytes(path, t.EncodeToPNG());
+                Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(path);
+                AsSprite(path, Vector4.zero);
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
         private static Sprite Trapezoid()
         {
             if (!File.Exists(TrapezoidPath))

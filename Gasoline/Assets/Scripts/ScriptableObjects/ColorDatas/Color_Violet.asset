@@ -19,3 +19,14 @@ MonoBehaviour:
   colorMaterial: {fileID: 2100000, guid: c56fa446a4adf4a45b1bfa12fc590717, type: 2}
   showcaseObj: {fileID: 0}
   carObject: {fileID: 0}
+  displayName: Violeta
+  icon: {fileID: 0}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 0}
+  wheelMaterial: {fileID: 0}
+  stats:
+    speed: 0
+    accel: 0
+    drift: 0
+    weight: 0

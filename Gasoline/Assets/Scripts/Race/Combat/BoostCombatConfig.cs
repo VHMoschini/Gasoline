@@ -63,6 +63,18 @@ namespace Gasoline.Combat
         [Tooltip("Velocidade com que volta à pista (m/s).")]
         public float respawnSpeed = 28f;
 
+        [Header("Pulo")]
+        [Tooltip("Medidor gasto em cada pulo.")]
+        [Range(0f, 1f)] public float jumpCost = 0.12f;
+        [Tooltip("Altura (m). O carro tem cerca de 1,4 m: abaixo disso não passa por cima de ninguém.")]
+        [Range(0.5f, 4f)] public float jumpHeight = 2.4f;
+        [Tooltip("Tempo no ar em chão plano (s).")]
+        [Range(0.3f, 1.5f)] public float jumpSeconds = 0.75f;
+        [Tooltip("Espera depois de pousar (s).")]
+        public float jumpCooldown = 1.5f;
+        [Tooltip("Diferença de altura (m) a partir da qual um ataque de boost passa por baixo do pulo.")]
+        public float jumpDodgeHeight = 0.9f;
+
         [Header("Rivais")]
         [Tooltip("Os rivais também usam boost e podem explodir você.")]
         public bool rivalsUseBoost = true;

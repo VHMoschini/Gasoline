@@ -20,7 +20,7 @@ namespace Gasoline.EditorTools
         private const string MatPath = GasolineFXSetup.MatDir + "/NeonGlow.mat";
         private const float Reach = 48f;      // só o que está perto da pista ganha halo
 
-        private class Sign { public Vector3 c, n, x, y; public float w, h; public Color col; public bool point; public float road; }
+        private class Sign { public Vector3 c, n, x, y; public float w, h; public Color col; public bool point, lamp; public float road; }
         private class Buf
         {
             public List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
@@ -88,6 +88,8 @@ namespace Gasoline.EditorTools
                 meshes++;
             }
             Bake(glow, all, pts, rights);
+            PostFXQuality post = Object.FindFirstObjectByType<PostFXQuality>();
+            if (post != null) GasolineFXSetup.UseNightLook(post);
             AssetDatabase.SaveAssets();
             return "[Glow] " + all.Count + " luzes, " + cards + " cartões em " + meshes + " malhas, " + pts.Count + " amostras na pista.";
         }
@@ -152,7 +154,7 @@ namespace Gasoline.EditorTools
                 l.Add(t[i]); l.Add(t[i + 1]); l.Add(t[i + 2]);
             }
 
-            List<Sign> big = new List<Sign>();
+            List<Sign> big = new List<Sign>(), lamps = new List<Sign>();
             Dictionary<Vector3Int, Sign> small = new Dictionary<Vector3Int, Sign>();
             Matrix4x4 w = mf.transform.localToWorldMatrix;
             foreach (List<int> l in tris.Values)
@@ -169,6 +171,8 @@ namespace Gasoline.EditorTools
                 if (d > Reach) continue;
 
                 Vector3 n = Vector3.Cross(w.MultiplyVector(v[l[1]] - v[l[0]]), w.MultiplyVector(v[l[2]] - v[l[0]])).normalized;
+                if (n.y < -0.8f && c.y > 4f && d < 20f)                     // fundo aceso de poste: facho até o chão
+                    lamps.Add(new Sign { c = c, n = Vector3.down, x = Vector3.right, y = Vector3.forward, col = col, lamp = true, point = true, road = d });
                 if (Mathf.Abs(n.y) > 0.8f) continue;                        // topo e fundo de caixa
                 Vector3 x = Vector3.Cross(Vector3.up, n).normalized, y = Vector3.Cross(n, x);
                 float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
@@ -190,6 +194,7 @@ namespace Gasoline.EditorTools
                 else { o.c = Vector3.Lerp(o.c, s.c, 0.3f); o.w = Mathf.Max(o.w, s.w); o.h = Mathf.Max(o.h, s.h); }
             }
             big.AddRange(small.Values);
+            big.AddRange(lamps);
             return big;
         }
 
@@ -235,6 +240,19 @@ namespace Gasoline.EditorTools
         private static int Card(Buf b, Sign s, Matrix4x4 local)
         {
             int cards = 0;
+            if (s.lamp)
+            {
+                Beam(b, local, s.c, Vector3.down, 0.45f, 3.4f, 8.6f, s.col);
+                return 1;
+            }
+            // letreiro grande derrama luz para a rua, em diagonal
+            if (!s.point && s.w * s.h > 3f && s.road < 30f && local.isIdentity)   // a torre cai: sem facho
+            {
+                float hw = s.w * 0.5f;
+                Beam(b, local, s.c - s.y * s.h * 0.3f, (s.n * 0.6f + Vector3.down * 0.8f).normalized,
+                    hw * 0.85f, hw * 1.15f + 1.4f, Mathf.Clamp(4f + s.h * 0.7f, 5f, 10f), s.col * 0.6f);
+                cards++;
+            }
             if (!s.point)
             {
                 float margin = Mathf.Clamp(0.9f + Mathf.Min(s.w, s.h) * 0.45f, 1f, 3.2f);
@@ -252,6 +270,22 @@ namespace Gasoline.EditorTools
                 cards++;
             }
             return cards;
+        }
+
+        /// <summary>Facho de luz no ar (tipo 2 do shader NeonGlow).</summary>
+        private static void Beam(Buf b, Matrix4x4 local, Vector3 from, Vector3 axis, float r0, float r1, float length, Color col)
+        {
+            int k = b.v.Count;
+            col.a = 1f;
+            for (int i = 0; i < 4; i++)
+            {
+                b.v.Add(local.MultiplyPoint3x4(from));
+                b.n.Add(local.MultiplyVector(axis).normalized);
+                b.c.Add(col);
+                b.uv.Add(new Vector2(i == 0 || i == 3 ? -1f : 1f, i < 2 ? -1f : 1f));
+                b.d.Add(new Vector4(r1, 2f, r0, length));
+            }
+            b.t.Add(k); b.t.Add(k + 1); b.t.Add(k + 2); b.t.Add(k); b.t.Add(k + 2); b.t.Add(k + 3);
         }
 
         private static void Add(Buf b, Matrix4x4 local, Sign s, Vector3 c, float hw, float hh, Vector4 d, Color col, bool plane)
@@ -280,6 +314,7 @@ namespace Gasoline.EditorTools
                 Vector3 l = Vector3.zero, r = Vector3.zero, u = Vector3.zero;
                 foreach (Sign s in signs)
                 {
+                    if (s.lamp) continue;   // as faces laterais da luminária já entram na conta
                     Vector3 d = s.c - pts[i];
                     float dist = d.magnitude;
                     if (dist > 30f || Mathf.Abs(d.y) > 14f) continue;

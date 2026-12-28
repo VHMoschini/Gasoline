@@ -2,12 +2,12 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 
 /// <summary>
-/// Botão de segurar na tela (boost ou drift). Escreve no InputManager, que junta com o teclado.
+/// Botão de segurar na tela (boost, drift ou pulo). Escreve no InputManager, que junta com o teclado.
 /// Precisa ficar DEPOIS do joystick no Canvas: a área do joystick cobre a tela inteira.
 /// </summary>
 public class TouchHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 {
-    public enum Kind { Boost, Drift }
+    public enum Kind { Boost, Drift, Jump }
 
     public Kind kind;
     public RectTransform visual;
@@ -52,6 +52,7 @@ public class TouchHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHan
         if (input != null)
         {
             if (kind == Kind.Boost) input.TouchBoost = down;
+            else if (kind == Kind.Jump) input.TouchJump = down;
             else input.TouchDrift = down;
         }
         if (visual != null) visual.localScale = Vector3.one * (down ? 0.92f : 1f);

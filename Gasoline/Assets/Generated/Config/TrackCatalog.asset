@@ -21,6 +21,7 @@ MonoBehaviour:
     preview: {fileID: 0}
     signatureEvent: O Colosso derruba o viaduto
     recommendedLaps: 3
+    pointToPoint: 0
     unlocked: 1
   - trackId: harbor
     displayName: Doca Sul
@@ -30,6 +31,7 @@ MonoBehaviour:
     preview: {fileID: 0}
     signatureEvent: O guindaste derruba a carga na pista
     recommendedLaps: 3
+    pointToPoint: 0
     unlocked: 1
   - trackId: overpass
     displayName: Rodovia Industrial
@@ -39,6 +41,7 @@ MonoBehaviour:
     preview: {fileID: 0}
     signatureEvent: "Caminh\xE3o-tanque explode e cai a tempestade"
     recommendedLaps: 3
+    pointToPoint: 0
     unlocked: 1
   - trackId: neontouge
     displayName: Neon Touge
@@ -48,6 +51,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: ef2b62cdfb6753740a5cb529ba33c328, type: 3}
     signatureEvent: A torre de letreiros fecha o cruzamento
     recommendedLaps: 3
+    pointToPoint: 0
     unlocked: 1
   - trackId: ilhavulcao
     displayName: "Ilha do Vulc\xE3o"
@@ -57,4 +61,46 @@ MonoBehaviour:
     preview: {fileID: 0}
     signatureEvent: "O vulc\xE3o acorda e o atalho passa por dentro dele"
     recommendedLaps: 3
+    pointToPoint: 0
+    unlocked: 1
+  - trackId: neonkaiju
+    displayName: Neon Kaiju
+    sceneName: GS_Map_06_NeonKaiju
+    description: "T\xF3quio viajada: garagem de dois andares em drift, telhado com
+      segredo e um Kaiju na ba\xEDa."
+    preview: {fileID: 21300000, guid: 870021de05ba00e4fa84fff50386ec9d, type: 3}
+    signatureEvent: "O Kaiju sai da ba\xEDa e quebra a ponte"
+    recommendedLaps: 3
+    pointToPoint: 0
+    unlocked: 1
+  - trackId: avalanche
+    displayName: Avalanche na Serra
+    sceneName: GS_Map_07_Avalanche
+    description: "Descida sem voltas: emende um drift no outro e n\xE3o deixe a avalanche
+      alcan\xE7ar voc\xEA."
+    preview: {fileID: 21300000, guid: d18ed6180aa0cb6439f49e5bfc1f8d61, type: 3}
+    signatureEvent: "Uma bola de neve gigante desce atr\xE1s de voc\xEA"
+    recommendedLaps: 1
+    pointToPoint: 1
+    unlocked: 1
+  - trackId: ferrovelho
+    displayName: Ferro-Velho em 8
+    sceneName: GS_Map_08_FerroVelho
+    description: "Pista curta em forma de 8: todo mundo se cruza no meio, e o \xEDm\xE3
+      leva quem perder o embalo."
+    preview: {fileID: 21300000, guid: b16a24061efab024eab0509a2f92d78c, type: 3}
+    signatureEvent: "Cruzamento sem sem\xE1foro e um \xEDm\xE3 que levanta carro
+      devagar"
+    recommendedLaps: 5
+    pointToPoint: 0
+    unlocked: 1
+  - trackId: cozinha
+    displayName: Cozinha Gigante
+    sceneName: GS_Map_09_Cozinha
+    description: "Voc\xEA \xE9 um carrinho de brinquedo: ache os atalhos pela pia,
+      pela cadeira e pela torradeira."
+    preview: {fileID: 21300000, guid: c60bea7505b7eed4ab7758d11879e59b, type: 3}
+    signatureEvent: A torradeira arremessa o carro para a prateleira
+    recommendedLaps: 3
+    pointToPoint: 0
     unlocked: 1

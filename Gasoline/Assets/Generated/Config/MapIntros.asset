@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bac7835f3dec451479a7e16d960bbbee, type: 3}
+  m_Name: MapIntros
+  m_EditorClassIdentifier: Assembly-CSharp::Gasoline.Core.MapIntroShots
+  carSeconds: 1.7
+  tracks:
+  - trackId: neontouge
+    shots:
+    - caption: "T\xD3QUIO \xC0 NOITE"
+      seconds: 1.9
+      fov: 55
+      from: {x: -5, y: 38, z: 182}
+      lookFrom: {x: -90, y: 8, z: 120}
+      to: {x: -35, y: 28, z: 158}
+      lookTo: {x: -95, y: 9, z: 118}
+    - caption: A TORRE DE LETREIROS PODE CAIR
+      seconds: 1.9
+      fov: 55
+      from: {x: 175, y: 9, z: -6}
+      lookFrom: {x: 249, y: 20, z: -4}
+      to: {x: 203, y: 5.5, z: 4}
+      lookTo: {x: 249, y: 25, z: -4}
+  - trackId: neonkaiju
+    shots:
+    - caption: "GARAGEM, TELHADO E BA\xCDA"
+      seconds: 1.9
+      fov: 55
+      from: {x: 345, y: 66, z: 185}
+      lookFrom: {x: 205, y: 5, z: 330}
+      to: {x: 308, y: 48, z: 218}
+      lookTo: {x: 205, y: 5, z: 335}
+    - caption: "TEM ALGO DORMINDO NA BA\xCDA"
+      seconds: 1.9
+      fov: 50
+      from: {x: 185, y: 24, z: 418}
+      lookFrom: {x: 90, y: 10, z: 322}
+      to: {x: 150, y: 13, z: 390}
+      lookTo: {x: 98, y: 12, z: 328}
+  - trackId: avalanche
+    shots:
+    - caption: DESCIDA SEM VOLTAS
+      seconds: 1.9
+      fov: 55
+      from: {x: 60, y: 330, z: 60}
+      lookFrom: {x: -10, y: 262, z: -250}
+      to: {x: 40, y: 312, z: 5}
+      lookTo: {x: -10, y: 264, z: -250}
+    - caption: "ELA VEM ATR\xC1S DE VOC\xCA"
+      seconds: 1.9
+      fov: 55
+      from: {x: 4, y: 284, z: -58}
+      lookFrom: {x: 0, y: 286, z: -5}
+      to: {x: 2, y: 281.5, z: -30}
+      lookTo: {x: 0, y: 286, z: -5}
+  - trackId: ferrovelho
+    shots:
+    - caption: TODO MUNDO SE CRUZA NO MEIO
+      seconds: 1.9
+      fov: 55
+      from: {x: -130, y: 64, z: -125}
+      lookFrom: {x: 0, y: 0, z: 10}
+      to: {x: -95, y: 44, z: -95}
+      lookTo: {x: 0, y: 0, z: 5}
+    - caption: "O \xCDM\xC3 PEGA QUEM PERDE O EMBALO"
+      seconds: 1.9
+      fov: 55
+      from: {x: 34, y: 7, z: -30}
+      lookFrom: {x: 0, y: 12, z: 0}
+      to: {x: 22, y: 4, z: -17}
+      lookTo: {x: 0, y: 14, z: 0}
+  - trackId: cozinha
+    shots:
+    - caption: "VOC\xCA \xC9 UM CARRINHO DE BRINQUEDO"
+      seconds: 1.9
+      fov: 60
+      from: {x: 105, y: 62, z: -155}
+      lookFrom: {x: -20, y: 15, z: 40}
+      to: {x: 68, y: 44, z: -132}
+      lookTo: {x: -15, y: 18, z: 35}
+    - caption: A TORRADEIRA ARREMESSA CARROS
+      seconds: 1.9
+      fov: 55
+      from: {x: -26, y: 31, z: 70}
+      lookFrom: {x: -105, y: 20, z: 95}
+      to: {x: -50, y: 24, z: 88}
+      lookTo: {x: -110, y: 21, z: 95}

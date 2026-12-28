@@ -123,12 +123,20 @@ namespace Gasoline.EditorTools
             return false;
         }
 
+        /// <summary>O ponto está numa abertura de parede pedida pelo blueprint?</summary>
+        public bool InsideWallGap(Vector3 p)
+        {
+            for (int i = 0; i < blueprint.wallGaps.Count; i++)
+                if (blueprint.wallGaps[i].Contains(p)) return true;
+            return false;
+        }
+
         /// <summary>O ponto está em cima do asfalto do traçado principal?</summary>
         public bool InsideMainRoad(Vector3 p, float margin, float heightTolerance = 4f)
         {
             if (points.Count < 2) return false;
             List<Vector3> loop = new List<Vector3>(points);
-            loop.Add(points[0]);
+            if (!blueprint.pointToPoint) loop.Add(points[0]);
             float y;
             float d = DistanceToPolyline(loop, p, out y);
             return d < HalfWidth + blueprint.shoulderWidth + margin && Mathf.Abs(p.y - y) < heightTolerance;
@@ -168,8 +176,33 @@ namespace Gasoline.EditorTools
         public int Wrap(int i)
         {
             if (points.Count == 0) return 0;
+            if (blueprint.pointToPoint) return Mathf.Clamp(i, 0, points.Count - 1);
             return ((i % points.Count) + points.Count) % points.Count;
         }
+
+        /// <summary>Metros do primeiro nó até o nó i.</summary>
+        public float MetersAt(int i)
+        {
+            float m = 0f;
+            for (int k = 1; k <= Mathf.Min(i, points.Count - 1); k++) m += Vector3.Distance(points[k], points[k - 1]);
+            return m;
+        }
+
+        public int NodeAtMeters(float meters)
+        {
+            float m = 0f;
+            for (int k = 1; k < points.Count; k++)
+            {
+                m += Vector3.Distance(points[k], points[k - 1]);
+                if (m >= meters) return k;
+            }
+            return points.Count - 1;
+        }
+
+        /// <summary>Nó da linha de largada (0 em circuito).</summary>
+        public int StartNode { get { return blueprint.pointToPoint ? NodeAtMeters(blueprint.startMeters) : 0; } }
+        /// <summary>Nó da linha de chegada.</summary>
+        public int FinishNode { get { return blueprint.pointToPoint ? points.Count - 1 - NodeAtMeters(blueprint.finishMeters) : 0; } }
 
         public Vector3 NodePos(int i) { return points[Wrap(i)]; }
         public Vector3 NodeFwd(int i) { return tangents[Wrap(i)]; }

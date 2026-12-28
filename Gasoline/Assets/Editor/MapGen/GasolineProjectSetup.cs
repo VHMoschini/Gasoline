@@ -232,6 +232,7 @@ namespace Gasoline.EditorTools
             entry.description = bp.description;
             entry.signatureEvent = bp.signatureEvent;
             entry.recommendedLaps = bp.laps;
+            entry.pointToPoint = bp.pointToPoint;
             entry.unlocked = true;
 
             EditorUtility.SetDirty(catalog);

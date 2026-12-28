@@ -20398,6 +20398,7 @@ GameObject:
   - component: {fileID: 6131619667694624721}
   - component: {fileID: 412368500679308216}
   - component: {fileID: 391213915475123088}
+  - component: {fileID: 1244311088022449947}
   m_Layer: 7
   m_Name: Hatchback car
   m_TagString: Untagged
@@ -21037,6 +21038,47 @@ MonoBehaviour:
   - {fileID: 6010666053661463728}
   - {fileID: 4359540426152005338}
   sootSmoke: {fileID: 3155333248765799448}
+--- !u!114 &1244311088022449947
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1668652265441348605}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3b2727ae13042b45aa7a2a0a2f05ad1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gasoline.Cars.CarModel
+  defaultCar: {fileID: 11400000, guid: 699403c8bfb255b4a9205b9a7aa7c3e5, type: 2}
+  body: {fileID: 1399818399062094912}
+  paint: {fileID: 3785785811332890762}
+  wheelRoots:
+  - {fileID: 1668652263473935869}
+  - {fileID: 1668652264581547629}
+  - {fileID: 1668652265428329582}
+  - {fileID: 1668652263488396499}
+  wheels:
+  - {fileID: 8969065437039708921}
+  - {fileID: 7095042587815401713}
+  - {fileID: 5175275807668673411}
+  - {fileID: 5907903704672415430}
+  bumperHolder: {fileID: 587897608659309446}
+  spoilerHolder: {fileID: 463981143001251329}
+  box: {fileID: 1668652265441348592}
+  skids:
+  - {fileID: 1668652264842261329}
+  - {fileID: 1668652263429384191}
+  - {fileID: 1668652264258329549}
+  - {fileID: 1668652264224683689}
+  exhausts:
+  - {fileID: 1368663025083983320}
+  - {fileID: 6013195661323943086}
+  - {fileID: 6900912059245160415}
+  - {fileID: 1612741446245915759}
+  - {fileID: 1274670633650482115}
+  - {fileID: 7433863036699422094}
+  trails: {fileID: 412368500679308216}
 --- !u!1 &1718119784512324084
 GameObject:
   m_ObjectHideFlags: 0
@@ -26098,7 +26140,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3425317726696612191}
-  m_Mesh: {fileID: 6740193960710479467, guid: f0ab94093e61cfc4abc0d3579186438a, type: 3}
+  m_Mesh: {fileID: 4300000, guid: 00a9b968b76b25b409969f0e0d34a2a8, type: 2}
 --- !u!23 &3785785811332890762
 MeshRenderer:
   m_ObjectHideFlags: 0

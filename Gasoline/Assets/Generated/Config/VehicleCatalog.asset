@@ -16,6 +16,8 @@ MonoBehaviour:
   - vehicleId: hatchback
     displayName: Hatchback
     prefab: {fileID: 1668652265441348605, guid: c9e904412020b334d85c8aec5b0b2711, type: 3}
+    model: {fileID: 0}
+    aiLiveryItems: []
     livery: {r: 1, g: 1, b: 1, a: 1}
     speedTuning: 1
     availableToAI: 1
@@ -23,6 +25,152 @@ MonoBehaviour:
   - vehicleId: sedan
     displayName: Sedan
     prefab: {fileID: 8119140634421905812, guid: d9a231df7003ffd4688c25c36b65c296, type: 3}
+    model: {fileID: 0}
+    aiLiveryItems: []
+    livery: {r: 1, g: 1, b: 1, a: 1}
+    speedTuning: 1
+    availableToAI: 1
+    availableToPlayer: 1
+  - vehicleId: tijolo
+    displayName: Tijolo
+    prefab: {fileID: 1668652265441348605, guid: c9e904412020b334d85c8aec5b0b2711, type: 3}
+    model: {fileID: 11400000, guid: 5be1a2da31b7afd4ba84321a26eedc1d, type: 2}
+    aiLiveryItems:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: c25fd951779a7dd42a749859a65b8464, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 1b836a6ee764d014eaa93cedef722c37, type: 2}
+    - {fileID: 11400000, guid: b9a025789b3dc3548838acc7f07f20f3, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 5a1ba60e860642240a2b7d7a323041ef, type: 2}
+    livery: {r: 1, g: 1, b: 1, a: 1}
+    speedTuning: 1
+    availableToAI: 1
+    availableToPlayer: 1
+  - vehicleId: trovao
+    displayName: "Trov\xE3o"
+    prefab: {fileID: 1668652265441348605, guid: c9e904412020b334d85c8aec5b0b2711, type: 3}
+    model: {fileID: 11400000, guid: f9800cb797c33ea49a4c93e349b60cb5, type: 2}
+    aiLiveryItems:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: c25fd951779a7dd42a749859a65b8464, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 1b836a6ee764d014eaa93cedef722c37, type: 2}
+    - {fileID: 11400000, guid: b9a025789b3dc3548838acc7f07f20f3, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 5a1ba60e860642240a2b7d7a323041ef, type: 2}
+    livery: {r: 1, g: 1, b: 1, a: 1}
+    speedTuning: 1
+    availableToAI: 1
+    availableToPlayer: 1
+  - vehicleId: serra
+    displayName: Serra
+    prefab: {fileID: 1668652265441348605, guid: c9e904412020b334d85c8aec5b0b2711, type: 3}
+    model: {fileID: 11400000, guid: 571862ffd19744349902e249574aa0ee, type: 2}
+    aiLiveryItems:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: c25fd951779a7dd42a749859a65b8464, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 1b836a6ee764d014eaa93cedef722c37, type: 2}
+    - {fileID: 11400000, guid: b9a025789b3dc3548838acc7f07f20f3, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 5a1ba60e860642240a2b7d7a323041ef, type: 2}
+    livery: {r: 1, g: 1, b: 1, a: 1}
+    speedTuning: 1
+    availableToAI: 1
+    availableToPlayer: 1
+  - vehicleId: brutal
+    displayName: Brutal
+    prefab: {fileID: 1668652265441348605, guid: c9e904412020b334d85c8aec5b0b2711, type: 3}
+    model: {fileID: 11400000, guid: b7b51f7093e637b44b02e64be3ebfc81, type: 2}
+    aiLiveryItems:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: c25fd951779a7dd42a749859a65b8464, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 1b836a6ee764d014eaa93cedef722c37, type: 2}
+    - {fileID: 11400000, guid: b9a025789b3dc3548838acc7f07f20f3, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 5a1ba60e860642240a2b7d7a323041ef, type: 2}
+    livery: {r: 1, g: 1, b: 1, a: 1}
+    speedTuning: 1
+    availableToAI: 1
+    availableToPlayer: 1
+  - vehicleId: cacamba
+    displayName: "Ca\xE7amba"
+    prefab: {fileID: 1668652265441348605, guid: c9e904412020b334d85c8aec5b0b2711, type: 3}
+    model: {fileID: 11400000, guid: 96abdd18fc39d2b43adae1898ab97c90, type: 2}
+    aiLiveryItems:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: c25fd951779a7dd42a749859a65b8464, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 1b836a6ee764d014eaa93cedef722c37, type: 2}
+    - {fileID: 11400000, guid: b9a025789b3dc3548838acc7f07f20f3, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 5a1ba60e860642240a2b7d7a323041ef, type: 2}
+    livery: {r: 1, g: 1, b: 1, a: 1}
+    speedTuning: 1
+    availableToAI: 1
+    availableToPlayer: 1
+  - vehicleId: fumaca
+    displayName: "Fuma\xE7a"
+    prefab: {fileID: 1668652265441348605, guid: c9e904412020b334d85c8aec5b0b2711, type: 3}
+    model: {fileID: 11400000, guid: c91c6a6530713c84f83ae73b95badd5c, type: 2}
+    aiLiveryItems:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: c25fd951779a7dd42a749859a65b8464, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 1b836a6ee764d014eaa93cedef722c37, type: 2}
+    - {fileID: 11400000, guid: b9a025789b3dc3548838acc7f07f20f3, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 5a1ba60e860642240a2b7d7a323041ef, type: 2}
+    livery: {r: 1, g: 1, b: 1, a: 1}
+    speedTuning: 1
+    availableToAI: 1
+    availableToPlayer: 1
+  - vehicleId: marmita
+    displayName: Marmita
+    prefab: {fileID: 1668652265441348605, guid: c9e904412020b334d85c8aec5b0b2711, type: 3}
+    model: {fileID: 11400000, guid: 728883561631a0e4fad572bdc6463c33, type: 2}
+    aiLiveryItems:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: c25fd951779a7dd42a749859a65b8464, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 1b836a6ee764d014eaa93cedef722c37, type: 2}
+    - {fileID: 11400000, guid: b9a025789b3dc3548838acc7f07f20f3, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 5a1ba60e860642240a2b7d7a323041ef, type: 2}
+    livery: {r: 1, g: 1, b: 1, a: 1}
+    speedTuning: 1
+    availableToAI: 1
+    availableToPlayer: 1
+  - vehicleId: cunha
+    displayName: Cunha
+    prefab: {fileID: 1668652265441348605, guid: c9e904412020b334d85c8aec5b0b2711, type: 3}
+    model: {fileID: 11400000, guid: 8efcb32dc460b9640aace712c7b337af, type: 2}
+    aiLiveryItems:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: c25fd951779a7dd42a749859a65b8464, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 1b836a6ee764d014eaa93cedef722c37, type: 2}
+    - {fileID: 11400000, guid: b9a025789b3dc3548838acc7f07f20f3, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 5a1ba60e860642240a2b7d7a323041ef, type: 2}
+    livery: {r: 1, g: 1, b: 1, a: 1}
+    speedTuning: 1
+    availableToAI: 1
+    availableToPlayer: 1
+  - vehicleId: turbina
+    displayName: Turbina
+    prefab: {fileID: 1668652265441348605, guid: c9e904412020b334d85c8aec5b0b2711, type: 3}
+    model: {fileID: 11400000, guid: 04685643b7999874b9131f69d5dc87d3, type: 2}
+    aiLiveryItems:
+    - {fileID: 0}
+    - {fileID: 11400000, guid: c25fd951779a7dd42a749859a65b8464, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 1b836a6ee764d014eaa93cedef722c37, type: 2}
+    - {fileID: 11400000, guid: b9a025789b3dc3548838acc7f07f20f3, type: 2}
+    - {fileID: 0}
+    - {fileID: 11400000, guid: 5a1ba60e860642240a2b7d7a323041ef, type: 2}
     livery: {r: 1, g: 1, b: 1, a: 1}
     speedTuning: 1
     availableToAI: 1

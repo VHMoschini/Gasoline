@@ -11,20 +11,20 @@ namespace Gasoline.EditorTools
     /// </summary>
     public class TokyoDresser
     {
-        private struct Glow { public Vector3 p; public Color c; public float r; }
-        private struct Footprint { public Vector3 p; public float r; }
+        protected struct Glow { public Vector3 p; public Color c; public float r; }
+        protected struct Footprint { public Vector3 p; public float r; }
 
-        private readonly MapBuildContext ctx;
-        private readonly TokyoBatcher kit = new TokyoBatcher();
-        private readonly List<Glow> glows = new List<Glow>();
-        private readonly List<Footprint> built = new List<Footprint>();
-        private readonly List<Vector3> loop;
-        private readonly float edge;   // borda externa do acostamento
-        private int helixStart, helixEnd, tougeStart, tougeEnd;
+        protected readonly MapBuildContext ctx;
+        protected readonly TokyoBatcher kit = new TokyoBatcher();
+        protected readonly List<Glow> glows = new List<Glow>();
+        protected readonly List<Footprint> built = new List<Footprint>();
+        protected readonly List<Vector3> loop;
+        protected readonly float edge;   // borda externa do acostamento
+        protected int helixStart, helixEnd, tougeStart, tougeEnd;
 
-        private static readonly Rect Conc = TokyoBatcher.Solid(0, 0), Dark = TokyoBatcher.Solid(1, 0), Metal = TokyoBatcher.Solid(3, 0);
-        private static readonly Rect Leaf = TokyoBatcher.Solid(0, 3), Tile = TokyoBatcher.Px(1024 + 256, 1792, 128, 128), Hazard = TokyoBatcher.Px(1024 + 128, 1792, 128, 128);
-        private static readonly Color[] Neon =
+        protected static readonly Rect Conc = TokyoBatcher.Solid(0, 0), Dark = TokyoBatcher.Solid(1, 0), Metal = TokyoBatcher.Solid(3, 0);
+        protected static readonly Rect Leaf = TokyoBatcher.Solid(0, 3), Tile = TokyoBatcher.Px(1024 + 256, 1792, 128, 128), Hazard = TokyoBatcher.Px(1024 + 128, 1792, 128, 128);
+        protected static readonly Color[] Neon =
         {
             new Color(1f, 0.25f, 0.6f), new Color(0.2f, 0.85f, 1f), new Color(1f, 0.65f, 0.2f), new Color(1f, 0.25f, 0.2f),
             new Color(0.65f, 0.35f, 1f), new Color(0.3f, 1f, 0.55f), new Color(1f, 0.95f, 0.9f), new Color(0.3f, 0.5f, 1f)
@@ -40,7 +40,7 @@ namespace Gasoline.EditorTools
             loop.Add(ctx.points[0]);
         }
 
-        public void Dress()
+        public virtual void Dress()
         {
             FindSections();
             Elevated();
@@ -61,7 +61,7 @@ namespace Gasoline.EditorTools
 
         // ------------------------------------------------------------------
 
-        private void FindSections()
+        protected void FindSections()
         {
             int n = ctx.NodeCount;
             for (int i = 1; i < n; i++)
@@ -73,19 +73,19 @@ namespace Gasoline.EditorTools
             }
         }
 
-        private bool IsElevatedDeck(int i) { return i >= helixStart && i < tougeStart; }
+        protected bool IsElevatedDeck(int i) { return i >= helixStart && i < tougeStart; }
 
-        private void AddGlow(Vector3 p, Color c, float r) { glows.Add(new Glow { p = p, c = c, r = r }); }
+        protected void AddGlow(Vector3 p, Color c, float r) { glows.Add(new Glow { p = p, c = c, r = r }); }
 
-        private float RoadDistance(Vector3 p) { float y; return MapBuildContext.DistanceToPolyline(loop, p, out y); }
+        protected float RoadDistance(Vector3 p) { float y; return MapBuildContext.DistanceToPolyline(loop, p, out y); }
 
-        private float AlleyDistance(Vector3 p)
+        protected float AlleyDistance(Vector3 p)
         {
             float y;
             return ctx.detourCorridors.Count == 0 ? 999f : MapBuildContext.DistanceToPolyline(ctx.detourCorridors[0].points, p, out y);
         }
 
-        private float TurnRadius(int i, out float side)
+        protected float TurnRadius(int i, out float side)
         {
             Vector3 a = ctx.NodeFwd(i - 1), b = ctx.NodeFwd(i + 1);
             a.y = 0f; b.y = 0f;
@@ -97,7 +97,7 @@ namespace Gasoline.EditorTools
 
         // ---------- Partes elevadas: laje, mureta, pilares ----------
 
-        private void Elevated()
+        protected void Elevated()
         {
             int n = ctx.NodeCount;
             Color white = Color.white, dim = new Color(0.55f, 0.55f, 0.65f);
@@ -155,19 +155,19 @@ namespace Gasoline.EditorTools
         }
 
         /// <summary>Face vertical entre a e b subindo "up". facesLeft: a normal aponta para a esquerda do sentido da pista.</summary>
-        private void Face(Vector3 a, Vector3 b, Vector3 up, Rect uv, Color c, bool facesLeft)
+        protected void Face(Vector3 a, Vector3 b, Vector3 up, Rect uv, Color c, bool facesLeft)
         {
             if (facesLeft) kit.Quad(a, a + up, b + up, b, uv, c);
             else kit.Quad(b, b + up, a + up, a, uv, c);
         }
 
-        private void Top(Vector3 a, Vector3 b, Vector3 a2, Vector3 b2, Rect uv, Color c, bool outIsRight)
+        protected void Top(Vector3 a, Vector3 b, Vector3 a2, Vector3 b2, Rect uv, Color c, bool outIsRight)
         {
             if (outIsRight) kit.Quad(a, b, b2, a2, uv, c);
             else kit.Quad(a2, b2, b, a, uv, c);
         }
 
-        private bool LowerRoadClear(Vector3 p, float half)
+        protected bool LowerRoadClear(Vector3 p, float half)
         {
             for (int k = 0; k < ctx.NodeCount; k++)
             {
@@ -181,9 +181,9 @@ namespace Gasoline.EditorTools
 
         // ---------- Morro do touge ----------
 
-        private const float HillX0 = -260f, HillX1 = 96f, HillZ0 = -8f, HillZ1 = 330f;
+        protected const float HillX0 = -260f, HillX1 = 96f, HillZ0 = -8f, HillZ1 = 330f;
 
-        private float HillHeight(Vector3 p)
+        protected float HillHeight(Vector3 p)
         {
             if (p.x < HillX0 || p.x > HillX1 || p.z < HillZ0 || p.z > HillZ1) return -50f;
             float sum = 0f, w = 0f, near = 9999f, nearY = 0f;
@@ -225,7 +225,7 @@ namespace Gasoline.EditorTools
             return Mathf.Lerp(-1.2f, h, Mathf.Clamp01(rim));
         }
 
-        private void Hill()
+        protected void Hill()
         {
             const float step = 6f;
             int nx = Mathf.RoundToInt((HillX1 - HillX0) / step), nz = Mathf.RoundToInt((HillZ1 - HillZ0) / step);
@@ -255,13 +255,13 @@ namespace Gasoline.EditorTools
 
         // ---------- Calçada e mobiliário ----------
 
-        private bool Street(int i)
+        protected bool Street(int i)
         {
             i = ctx.Wrap(i);
             return i < helixStart || i > tougeEnd;
         }
 
-        private void Sidewalks()
+        protected void Sidewalks()
         {
             for (int i = 0; i < ctx.NodeCount; i++)
             {
@@ -279,13 +279,13 @@ namespace Gasoline.EditorTools
             }
         }
 
-        private Quaternion FacingRoad(int node, int side)
+        protected Quaternion FacingRoad(int node, int side)
         {
             // a frente das peças do kit é o +Z local
             return Quaternion.LookRotation(-ctx.NodeRight(node) * side, Vector3.up);
         }
 
-        private void StreetFurniture()
+        protected void StreetFurniture()
         {
             float walked = 0f;
             int lamp = 0;
@@ -342,13 +342,13 @@ namespace Gasoline.EditorTools
                 Ground(ctx.NodePos(0) + ctx.NodeRight(0) * ((k - 3) * 3f), sr, 3f, 3f, TokyoBatcher.Px(1024 + 384, 1792, 128, 128));
         }
 
-        private void Stripes(int node)
+        protected void Stripes(int node)
         {
             for (int k = -5; k <= 5; k++)
                 Ground(ctx.SidePoint(node, k * 1.9f), ctx.NodeRot(node), 0.95f, 6f, Metal);
         }
 
-        private void Ground(Vector3 p, Quaternion q, float w, float l, Rect uv)
+        protected void Ground(Vector3 p, Quaternion q, float w, float l, Rect uv)
         {
             Vector3 r = q * Vector3.right * w * 0.5f, f = q * Vector3.forward * l * 0.5f, u = Vector3.up * 0.035f;
             kit.Quad(p - r - f + u, p - r + f + u, p + r + f + u, p + r - f + u, uv, new Color(1.9f, 1.9f, 2f));
@@ -367,7 +367,7 @@ namespace Gasoline.EditorTools
 
         // ---------- Beco (yokocho) ----------
 
-        private void Alley()
+        protected void Alley()
         {
             if (ctx.detourCorridors.Count == 0) return;
             List<Vector3> pts = ctx.detourCorridors[0].points;
@@ -406,13 +406,13 @@ namespace Gasoline.EditorTools
 
         // ---------- Prédios ----------
 
-        private static readonly string[] Wide = { "TK_Bld_01", "TK_Bld_02", "TK_Bld_04", "TK_Bld_05", "TK_Bld_07", "TK_Bld_08", "TK_Bld_09" };
-        private static readonly string[] Slim = { "TK_Bld_03", "TK_Bld_06", "TK_Bld_10" };
+        protected static readonly string[] Wide = { "TK_Bld_01", "TK_Bld_02", "TK_Bld_04", "TK_Bld_05", "TK_Bld_07", "TK_Bld_08", "TK_Bld_09" };
+        protected static readonly string[] Slim = { "TK_Bld_03", "TK_Bld_06", "TK_Bld_10" };
 
         /// <summary>Próximo prédio de cada fila. Fica na espera até caber: se testasse vários, os estreitos ganhavam sempre.</summary>
-        private class Row { public string next; public string last = ""; public int misses; public int n; }
+        protected class Row { public string next; public string last = ""; public int misses; public int n; }
 
-        private string Draw(Row row, bool slim)
+        protected string Draw(Row row, bool slim)
         {
             row.n++;
             string[] list = slim || row.n % 3 == 0 ? Slim : Wide;
@@ -421,7 +421,7 @@ namespace Gasoline.EditorTools
             return name;
         }
 
-        private void StreetBuildings()
+        protected void StreetBuildings()
         {
             int from = tougeEnd + 2 - ctx.NodeCount;
             const int sub = 6;
@@ -438,7 +438,7 @@ namespace Gasoline.EditorTools
             }
         }
 
-        private void TryBuilding(Row row, Vector3 onRoad, Vector3 right, int side, float setback, bool slim)
+        protected void TryBuilding(Row row, Vector3 onRoad, Vector3 right, int side, float setback, bool slim)
         {
             if (row.next == null) row.next = Draw(row, slim);
             string name = row.next;
@@ -460,7 +460,7 @@ namespace Gasoline.EditorTools
                 kit.Add("TK_Vending", onRoad + right * side * (setback - 0.8f) + rot * Vector3.right * (w * 0.3f) + Vector3.up * 0.22f, rot);
         }
 
-        private static float Footwidth(string name)
+        protected static float Footwidth(string name)
         {
             switch (name)
             {
@@ -470,7 +470,7 @@ namespace Gasoline.EditorTools
             }
         }
 
-        private bool Free(Vector3 c, Quaternion q, float w, float d, float clearRoad, float clearAlley)
+        protected bool Free(Vector3 c, Quaternion q, float w, float d, float clearRoad, float clearAlley)
         {
             int nx = Mathf.Max(2, Mathf.CeilToInt(w / 5f)), nz = Mathf.Max(2, Mathf.CeilToInt(d / 5f));
             for (int x = 0; x <= nx; x++)
@@ -485,7 +485,7 @@ namespace Gasoline.EditorTools
             return true;
         }
 
-        private void Occupy(Vector3 c, Quaternion q, float w, float d)
+        protected void Occupy(Vector3 c, Quaternion q, float w, float d)
         {
             // círculos de 4 m cobrindo a planta: barato e suficiente para não encavalar
             for (float x = -w * 0.5f + 3.6f; x <= w * 0.5f - 3.5f; x += 4f)
@@ -495,7 +495,7 @@ namespace Gasoline.EditorTools
 
         public void Reserve(Vector3 p, float r) { built.Add(new Footprint { p = new Vector3(p.x, 0.2f, p.z), r = r }); }
 
-        private void CityBlocks()
+        protected void CityBlocks()
         {
             // segunda fila, em grade
             for (float x = -110f; x <= 380f; x += 27f)
@@ -528,7 +528,7 @@ namespace Gasoline.EditorTools
             }
         }
 
-        private void Garage()
+        protected void Garage()
         {
             Vector3 c = new Vector3(213f, -0.6f, 150f);
             kit.Add("TK_GarageCore", c, Quaternion.Euler(0f, 20f, 0f));
@@ -543,7 +543,7 @@ namespace Gasoline.EditorTools
 
         // ---------- Touge: torii, cerejeiras, lanternas ----------
 
-        private void TougeProps()
+        protected void TougeProps()
         {
             Vector3[] gates = { new Vector3(-58f, 11.2f, 139f), new Vector3(-66f, 4.5f, 83f) };
             for (int g = 0; g < gates.Length; g++)
@@ -595,7 +595,7 @@ namespace Gasoline.EditorTools
             }
         }
 
-        private void Tree(string mesh, Vector3 p, float scale)
+        protected void Tree(string mesh, Vector3 p, float scale)
         {
             for (int i = 0; i < built.Count; i++)
             {
@@ -613,7 +613,7 @@ namespace Gasoline.EditorTools
         /// A pista do gerador continua sendo o colisor; por cima entra uma malha mais densa com a luz
         /// dos letreiros assada por vértice. Funciona também na hélice, onde um lightmap de cima não serve.
         /// </summary>
-        private void RoadVisual()
+        protected void RoadVisual()
         {
             Material m = RoadMaterial();
             List<List<Vector3>> lines = new List<List<Vector3>>();
@@ -647,7 +647,7 @@ namespace Gasoline.EditorTools
             }
         }
 
-        private Mesh BuildVisual(List<Vector3> pts, List<Vector3> tans, float width, float shoulder, float drop, float lift)
+        protected Mesh BuildVisual(List<Vector3> pts, List<Vector3> tans, float width, float shoulder, float drop, float lift)
         {
             float half = width * 0.5f;
             float[] lat = { -half - shoulder, -half, -half * 0.66f, -half * 0.33f, 0f, half * 0.33f, half * 0.66f, half, half + shoulder };
@@ -687,7 +687,7 @@ namespace Gasoline.EditorTools
             return m;
         }
 
-        private Color Light(Vector3 p)
+        protected Color Light(Vector3 p)
         {
             Color sum = Color.black;
             for (int i = 0; i < glows.Count; i++)
@@ -703,7 +703,7 @@ namespace Gasoline.EditorTools
             return sum;
         }
 
-        private Material RoadMaterial()
+        protected Material RoadMaterial()
         {
             string dir = TokyoBatcher.ArtDir;
             string np = dir + "TK_Puddles.png";

@@ -19,3 +19,14 @@ MonoBehaviour:
   colorMaterial: {fileID: 0}
   showcaseObj: {fileID: 7525102122227431353, guid: 9fbeb9fc5f027904ca7c9448e201611c, type: 3}
   carObject: {fileID: 6249421626277121755, guid: 88ca9fea22f93524eb87dcc5203ac0df, type: 3}
+  displayName: "Cl\xE1ssica"
+  icon: {fileID: 21300000, guid: 184ae39d854bfbc47a8996686ed3d898, type: 3}
+  partId: 
+  car: {fileID: 0}
+  wheelMesh: {fileID: 4300000, guid: 0ed0b4a24a6337b45923e5e38f73379f, type: 3}
+  wheelMaterial: {fileID: 2100000, guid: 007d9d5904bba064ba684e9576047a41, type: 2}
+  stats:
+    speed: 1
+    accel: 0
+    drift: 0
+    weight: -1

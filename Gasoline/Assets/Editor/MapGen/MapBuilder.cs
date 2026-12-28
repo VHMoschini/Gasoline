@@ -186,7 +186,8 @@ namespace Gasoline.EditorTools
             MapBlueprint bp = ctx.blueprint;
             List<Vector3> pts;
             List<Vector3> tans;
-            Gasoline.Util.TrackSpline.Sample(bp.controlPoints, bp.nodeSpacing, out pts, out tans);
+            if (bp.pointToPoint) Gasoline.Util.TrackSpline.SampleOpen(bp.controlPoints, bp.nodeSpacing, out pts, out tans);
+            else Gasoline.Util.TrackSpline.Sample(bp.controlPoints, bp.nodeSpacing, out pts, out tans);
             ctx.points = pts;
             ctx.tangents = tans;
 
@@ -333,7 +334,7 @@ namespace Gasoline.EditorTools
 
             if (allChunkSegments.Count == 0)
             {
-                CreateRibbon(ctx, surfaceRoot, "Road", ctx.points, ctx.tangents, true);
+                CreateRibbon(ctx, surfaceRoot, "Road", ctx.points, ctx.tangents, !bp.pointToPoint);
                 return;
             }
 
@@ -398,7 +399,7 @@ namespace Gasoline.EditorTools
             // sai do traçado a parede abre, senão a rota alternativa nasce murada.
             Mesh walls = MeshKit.BuildWalls(pts, tans, bp.roadWidth + bp.shoulderWidth * 2f,
                                             bp.wallHeight, closed,
-                                            v => ctx.InsideDetour(v, 0.5f));
+                                            v => ctx.InsideDetour(v, 0.5f) || ctx.InsideWallGap(v));
             if (walls == null) return;
             walls = MapAssets.SaveMesh(walls, bp.trackId, name + "_Walls");
 
@@ -424,6 +425,14 @@ namespace Gasoline.EditorTools
             track.trackId = bp.trackId;
             track.displayName = bp.displayName;
             track.killPlaneY = bp.groundY - 30f;
+            track.raceLaps = bp.laps;
+            track.pointToPoint = bp.pointToPoint;
+            if (bp.pointToPoint)
+            {
+                float length = ctx.MetersAt(ctx.NodeCount - 1);
+                track.startFraction = ctx.MetersAt(ctx.StartNode) / length;
+                track.finishFraction = ctx.MetersAt(ctx.FinishNode) / length;
+            }
 
             for (int i = 0; i < ctx.NodeCount; i++)
                 track.nodes.Add(new TrackNode(ctx.NodePos(i), ctx.NodeFwd(i), bp.roadWidth));
@@ -572,6 +581,7 @@ namespace Gasoline.EditorTools
                 branch.entryNode = entry;
                 branch.exitNode = exit;
                 branch.openAtStart = spec.openAtStart;
+                branch.alternate = spec.alternate;
 
                 TrackNode[] nodes = new TrackNode[pts.Count];
                 for (int i = 0; i < pts.Count; i++)
@@ -669,16 +679,21 @@ namespace Gasoline.EditorTools
             MapBlueprint bp = ctx.blueprint;
             Transform cpRoot = NewChild(ctx.trackRoot, "Checkpoints");
 
-            // linha de largada/chegada no nó 0
+            // linha de largada/chegada no nó 0 (ou a largada, em pista de ponto a ponto)
+            int first = ctx.StartNode;
             Checkpoint start = CreateCheckpoint(ctx, cpRoot, "CP_00_StartLine",
-                                                ctx.NodePos(0), ctx.NodeFwd(0), bp.roadWidth, 0, true);
+                                                ctx.NodePos(first), ctx.NodeFwd(first), bp.roadWidth, 0, true);
             ctx.track.checkpoints.Add(start);
+            if (bp.pointToPoint)
+                ctx.track.checkpoints.Add(CreateCheckpoint(ctx, cpRoot, "CP_99_Finish", ctx.NodePos(ctx.FinishNode),
+                                                           ctx.NodeFwd(ctx.FinishNode), bp.roadWidth, 9999, true));
 
             int count = Mathf.Max(2, bp.checkpointCount);
             for (int i = 1; i < count; i++)
             {
                 float t = (float)i / count;
-                int node = ctx.NodeAt(t);
+                int node = bp.pointToPoint ? Mathf.RoundToInt(Mathf.Lerp(first, ctx.FinishNode, t)) : ctx.NodeAt(t);
+                if (bp.checkpointSkips.Exists(r => InRange(ctx, node, r))) continue;
 
                 Checkpoint cp = CreateCheckpoint(ctx, cpRoot, "CP_" + i.ToString("00"),
                                                  ctx.NodePos(node), ctx.NodeFwd(node),
@@ -694,15 +709,15 @@ namespace Gasoline.EditorTools
 
             // pórtico de largada
             Transform gantry = NewChild(ctx.trackRoot, "StartGantry");
-            Vector3 right = ctx.NodeRight(0);
-            Quaternion rot = ctx.NodeRot(0);
+            Vector3 right = ctx.NodeRight(first);
+            Quaternion rot = ctx.NodeRot(first);
 
             ctx.Place(Racer("Props/SM_Prop_Sign_Start_01"),
-                      ctx.NodePos(0) + right * (ctx.HalfWidth + 2.5f), rot, gantry, 1f, "Sign_Start_L");
+                      ctx.NodePos(first) + right * (ctx.HalfWidth + 2.5f), rot, gantry, 1f, "Sign_Start_L");
             ctx.Place(Racer("Props/SM_Prop_Sign_Start_01"),
-                      ctx.NodePos(0) - right * (ctx.HalfWidth + 2.5f), rot, gantry, 1f, "Sign_Start_R");
+                      ctx.NodePos(first) - right * (ctx.HalfWidth + 2.5f), rot, gantry, 1f, "Sign_Start_R");
             ctx.Place(Racer("Props/SM_Prop_Gantry_01"),
-                      ctx.NodePos(0), rot, gantry, 1f, "Gantry");
+                      ctx.NodePos(first), rot, gantry, 1f, "Gantry");
         }
 
         private static string FindDetourCoveringNode(MapBuildContext ctx, int node)
@@ -735,7 +750,7 @@ namespace Gasoline.EditorTools
                 int col = i % 2 == 0 ? -1 : 1;
 
                 // recua ao longo do traçado para o grid acompanhar a curva
-                int node = ctx.Wrap(-(int)(row * 7f / bp.nodeSpacing) - 2);
+                int node = ctx.Wrap(ctx.StartNode - (int)(row * 7f / bp.nodeSpacing) - 2);
                 Vector3 pos = ctx.NodePos(node) + ctx.NodeRight(node) * (col * 4f) + Vector3.up * 0.8f;
 
                 GameObject slot = ctx.PlaceEmpty("GridSlot_" + i.ToString("00"), pos, ctx.NodeRot(node), ctx.gridRoot);
@@ -827,8 +842,9 @@ namespace Gasoline.EditorTools
             GameObject go = new GameObject("Main Camera");
             go.transform.SetParent(ctx.root, false);
             go.tag = "MainCamera";
-            go.transform.position = ctx.NodePos(0) + Vector3.up * 8f - ctx.NodeFwd(0) * 16f;
-            go.transform.rotation = Quaternion.LookRotation(ctx.NodeFwd(0), Vector3.up);
+            int first = ctx.StartNode;
+            go.transform.position = ctx.NodePos(first) + Vector3.up * 8f - ctx.NodeFwd(first) * 16f;
+            go.transform.rotation = Quaternion.LookRotation(ctx.NodeFwd(first), Vector3.up);
 
             Camera cam = go.AddComponent<Camera>();
             cam.farClipPlane = 1200f;

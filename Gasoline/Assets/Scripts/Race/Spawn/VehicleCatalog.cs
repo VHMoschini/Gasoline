@@ -10,6 +10,10 @@ namespace Gasoline.Spawn
         public string vehicleId = "hatchback";
         public string displayName = "Hatchback";
         public GameObject prefab;
+        [Tooltip("Carro montado no prefab pelo CarModel. Vazio = o prefab como está.")]
+        public Gasoline.Cars.CarModelData model;
+        [Tooltip("Adesivo dos rivais (vazio = de série).")]
+        public ItemData[] aiLiveryItems = new ItemData[0];
         public Color livery = Color.white;
 
         [Tooltip("Multiplicador aplicado na velocidade máxima do prefab (balanceamento rápido).")]

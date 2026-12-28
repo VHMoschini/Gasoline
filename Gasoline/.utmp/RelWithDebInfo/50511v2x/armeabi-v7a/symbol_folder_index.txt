@@ -1,0 +1,1 @@
+D:\PC\Projects\Gasoline\Gasoline\Library\Bee\Android\Prj\IL2CPP\Gradle\unityLibrary\build\intermediates\cxx\RelWithDebInfo\50511v2x\obj\armeabi-v7a

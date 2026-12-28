@@ -28,6 +28,8 @@ public class CarrouselItem : MonoBehaviour
 
     private void Start()
     {
+        // o carrossel pode ter andado antes do primeiro quadro deste item
+        if (localRectTransform != null) return;
         localRectTransform = GetComponent<RectTransform>();
 
         targetPosition = transform.position;
@@ -52,11 +54,26 @@ public class CarrouselItem : MonoBehaviour
 
         if (config.data.isColor)
             itemBaseImage.color = config.data.color;
+        else if (config.data.icon != null)
+        {
+            // miniatura da peça no lugar do desenho genérico da categoria
+            Transform face = transform.Find("Selected");
+            Image image = face != null ? face.GetComponent<Image>() : null;
+            if (image != null)
+            {
+                image.sprite = config.data.icon;
+                image.color = Color.white;
+                image.preserveAspect = true;
+                image.rectTransform.sizeDelta = ((RectTransform)transform).sizeDelta * 0.94f;
+                image.rectTransform.localScale = Vector3.one;
+            }
+        }
 
     }
 
     internal void manipulateItem(RectTransform _transform, bool _interpolation = true)
     {
+        if (localRectTransform == null) localRectTransform = GetComponent<RectTransform>();
         targetPosition = _transform.position;
         localRectTransform.rotation = _transform.rotation;
         targetScale = _transform.localScale;

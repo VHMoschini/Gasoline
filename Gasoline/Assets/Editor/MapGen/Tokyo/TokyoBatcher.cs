@@ -49,6 +49,13 @@ namespace Gasoline.EditorTools
             _materials["pagoda"] = Material("TK_PagodaMat", "TK_Pagoda.png", 1f, 1.6f, 0f);
         }
 
+        /// <summary>Acrescenta as peças de outro kit, com material próprio (use a chave em Add).</summary>
+        public void LoadKit(string fbx, string key, Material material)
+        {
+            LoadSources(fbx);
+            _materials[key] = material;
+        }
+
         public Material KitMaterial { get { return _materials["kit"]; } }
 
         private static Material Material(string name, string texture, float emission, float baseLight, float mask)

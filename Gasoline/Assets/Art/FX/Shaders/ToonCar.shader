@@ -51,6 +51,7 @@ Shader "Gasoline/ToonCar"
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
             }
+            half _GasEmissive;
             fixed4 frag (v2f i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
@@ -92,7 +93,7 @@ Shader "Gasoline/ToonCar"
                 // fuligem: carro que acabou de explodir volta tostado
                 half soot = right.w;
                 c = lerp(c, dot(c, 0.33) * 0.22 + 0.012, saturate(soot * 1.25) * 0.93);
-                c += emi * _Lights * (1 - soot * 0.6);
+                c += emi * _Lights * (1 - soot * 0.6) * (1 + _GasEmissive);
 
                 fixed4 o = fixed4(c, 1);
                 UNITY_APPLY_FOG(i.fogCoord, o);
