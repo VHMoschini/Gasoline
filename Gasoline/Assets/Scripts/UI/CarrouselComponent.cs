@@ -31,7 +31,7 @@ public class CarrouselComponent : MonoBehaviour
     [SerializeField] internal bool isStore = false;
     private int selectedItemIndex;
 
-    /// <summary>Item que ficou no meio do carrossel; o bool diz se é na loja.</summary>
+    /// <summary>Item que ficou no meio do carrossel; o bool diz se ainda está à venda (loja, ou carro não comprado).</summary>
     public static event Action<ItemData, bool> Selected;
 
     // lista inteira do carrossel e qual dela está no meio: cabem mais itens do que lugares na tela
@@ -71,30 +71,51 @@ public class CarrouselComponent : MonoBehaviour
 
     #region [ METHODS ]
 
+    /// <summary>Na garagem, os carros não comprados também aparecem e são comprados ali mesmo.</summary>
+    private bool ShowsLocked { get { return isStore || items[0].data.type == SaveItem.ItemType.Carro; } }
+
     /// <summary>Compra o item do meio (Enter no teclado, botão COMPRAR no toque).</summary>
     public void BuySelected()
     {
-        if (!isStore || carrouselItems == null || carrouselItems.Count == 0) return;
+        if (carrouselItems == null || carrouselItems.Count == 0) return;
 
         ItemData data = GetSelectedItem().data;
-        int i = items.FindIndex(x => x.data == data);
-        if (i < 0 || items[i].acquired) return;
-
-        items[i] = new Item { data = data, acquired = true };
-        _all = items;
-        PlayerDatabase.AddInventory(data);
-
-        // marca todas as cópias do item no carrossel sem mudar o que está no meio
-        foreach (var c in carrouselItems)
-            if (c.itemConfig.data == data) c.itemConfig.acquired = true;
-
-        ShowAcquired(true);
+        if (!PlayerDatabase.Buy(data)) return;
+        if (!isStore) Use(data);
+        ShowPrice();
+        Announce();
     }
 
-    private void ShowAcquired(bool acquired)
+    /// <summary>Etiqueta de comprado, ou o botão com o preço (apagado quando faltam moedas).</summary>
+    private void ShowPrice()
     {
-        signTag.SetActive(acquired);
-        if (buyButton != null) buyButton.SetActive(!acquired);
+        ItemData data = GetSelectedItem().data;
+        bool acquired = PlayerDatabase.Owns(data);
+        if (signTag != null) signTag.SetActive(acquired);
+        if (buyButton == null) return;
+        buyButton.SetActive(!acquired);
+        if (acquired) return;
+        int price = Gasoline.Core.EconomyConfig.PriceOf(data), missing = price - PlayerDatabase.Coins;
+        buyButton.GetComponent<UnityEngine.UI.Button>().interactable = missing <= 0;
+        buyButton.GetComponentInChildren<TMPro.TextMeshProUGUI>(true).text = missing <= 0
+            ? "COMPRAR\n<size=75%>" + PlayerDatabase.Format(price) + " MOEDAS</size>"
+            : PlayerDatabase.Format(price) + " MOEDAS\n<size=75%>FALTAM " + PlayerDatabase.Format(missing) + "</size>";
+    }
+
+    /// <summary>Monta no carro da garagem. O que ainda não foi comprado aparece, mas não fica em uso.</summary>
+    private void Use(ItemData data)
+    {
+        PlayerDatabase.EquipItem(data);
+        if (model == null) return;
+        if (PlayerDatabase.Owns(data)) model.ApplyPlayer();
+        else model.Apply(Gasoline.Cars.CarLoadout.FromPlayer(model.defaultCar).With(data));
+    }
+
+    private void OnDisable()
+    {
+        // saiu olhando um carro que não comprou: volta o que está em uso
+        if (isStore || model == null || !gameObject.scene.isLoaded || carrouselItems == null || carrouselItems.Count == 0) return;
+        if (!PlayerDatabase.Owns(GetSelectedItem().data)) model.ApplyPlayer();
     }
 
     private void CreateItems()
@@ -102,7 +123,7 @@ public class CarrouselComponent : MonoBehaviour
         CleanItems();
         carrouselItems = new List<CarrouselItem>();
 
-        _all = isStore || items[0].data.isColor ? items : Owned();
+        _all = ShowsLocked ? items : Owned();
         if (_all.Count == 0) return;
 
         foreach (var i in points)
@@ -123,17 +144,15 @@ public class CarrouselComponent : MonoBehaviour
         {
             var i = GetSelectedItem();
             instantiator.instantiate(i.data.showcaseObj);
-
-            ShowAcquired(i.acquired);
         }
+        if (ShowsLocked) ShowPrice();
         Announce();
     }
 
     /// <summary>O que o jogador pode usar: o que já vem liberado mais o que comprou.</summary>
     private List<Item> Owned()
     {
-        var bought = PlayerDatabase.GetItemsByType(items[0].data.type);
-        return items.Where(x => x.acquired || bought.Contains(x.data)).ToList();
+        return items.Where(x => PlayerDatabase.Owns(x.data)).ToList();
     }
 
     public static ItemData LastItem { get; private set; }
@@ -142,8 +161,8 @@ public class CarrouselComponent : MonoBehaviour
     private void Announce()
     {
         LastItem = GetSelectedItem().data;
-        LastIsStore = isStore;
-        if (Selected != null) Selected(LastItem, isStore);
+        LastIsStore = isStore || !PlayerDatabase.Owns(LastItem);
+        if (Selected != null) Selected(LastItem, LastIsStore);
     }
 
     private int Wrap(int i) { return (i % _all.Count + _all.Count) % _all.Count; }
@@ -215,16 +234,10 @@ public class CarrouselComponent : MonoBehaviour
         {
             var i = GetSelectedItem();
             instantiator.instantiate(i.data.showcaseObj);
-
-            ShowAcquired(i.acquired);
-
         }
 
-        if (!isStore)
-        {
-            PlayerDatabase.EquipItem(GetSelectedItem().data);
-            if (model != null) model.ApplyPlayer();
-        }
+        if (!isStore) Use(GetSelectedItem().data);
+        if (ShowsLocked) ShowPrice();
 
         Announce();
     }
@@ -258,6 +271,7 @@ public class CarrouselComponent : MonoBehaviour
 public struct Item
 {
     [SerializeField] internal ItemData data;
+    [Tooltip("Sem uso: quem decide é o preço no Economia.asset e o que o jogador comprou.")]
     [SerializeField] internal bool acquired;
     [SerializeField] internal bool showPrice;
 

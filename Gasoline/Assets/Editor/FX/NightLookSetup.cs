@@ -573,6 +573,7 @@ namespace Gasoline.EditorTools
                 toon.sootSmoke = soot;
 
                 Exhaust(root, fx, space, toon);
+                JumpSmokeSetup.Build(root);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 Debug.Log("[Look] " + path + " lanterna=" + tail.ToString("F2") + " chão=" + wheelBottom.ToString("F2"));
             }

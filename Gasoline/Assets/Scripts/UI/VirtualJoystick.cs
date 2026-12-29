@@ -14,11 +14,16 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
     
     [Tooltip("Trava o joystick em 8 direções (4 cardeais + 4 diagonais)")]
     public bool snap8Directions = true;
+
+    [Tooltip("Direção suave: quanto o dedo anda para o lado até o volante cheio (unidades do Canvas)")]
+    public float steerRange = 130f;
     
     [Header("Debug")]
     public bool showDebugLogs = false;
     
     private Vector2 inputVector;
+    private Vector2 dragOffset;
+    private int pointer = int.MinValue;
     private Vector2 joystickPosition;
     private Canvas canvas;
     private Camera cam;
@@ -39,6 +44,10 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
     
     public void OnPointerDown(PointerEventData eventData)
     {
+        // um segundo dedo na tela não pode roubar a direção
+        if (Held) return;
+        pointer = eventData.pointerId;
+
         if (showDebugLogs)
             Debug.Log($"[VirtualJoystick] OnPointerDown na posição: {eventData.position}");
         
@@ -57,6 +66,7 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
     
     public void OnDrag(PointerEventData eventData)
     {
+        if (eventData.pointerId != pointer) return;
         Vector2 direction = Vector2.zero;
         
         RectTransformUtility.ScreenPointToLocalPointInRectangle(
@@ -65,6 +75,8 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
             cam,
             out direction);
         
+        dragOffset = direction;
+
         // Normaliza a direção baseado no range do joystick
         direction = direction / handleRange;
         
@@ -90,6 +102,12 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
         
         // Move o handle visualmente (a diagonal vale 1 nos dois eixos, mas o desenho fica no círculo)
         joystickHandle.anchoredPosition = Vector2.ClampMagnitude(direction, 1f) * handleRange;
+        if (GameSettings.Steering < GameSettings.MaxSteering)
+        {
+            // na direção suave o desenho acompanha o dedo; no automático só existe o lado
+            Vector2 smooth = new Vector2(Steer, GameSettings.AutoThrottle ? 0f : Throttle);
+            joystickHandle.anchoredPosition = Vector2.ClampMagnitude(smooth, 1f) * handleRange;
+        }
         
         // Log do input (apenas quando há movimento significativo)
         if (showDebugLogs && inputVector.magnitude > 0.01f)
@@ -100,10 +118,28 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
     
     public void OnPointerUp(PointerEventData eventData)
     {
+        if (eventData.pointerId != pointer) return;
         if (showDebugLogs)
             Debug.Log("[VirtualJoystick] OnPointerUp - Joystick liberado");
         
-        inputVector = Vector2.zero;
+        Release();
+    }
+
+    private void OnDisable()
+    {
+        Release();
+    }
+
+    private void OnApplicationFocus(bool focus)
+    {
+        // o dedo que saiu com o aplicativo em segundo plano nunca avisa que soltou
+        if (!focus) Release();
+    }
+
+    private void Release()
+    {
+        pointer = int.MinValue;
+        inputVector = dragOffset = Vector2.zero;
         joystickHandle.anchoredPosition = Vector2.zero;
         SetJoystickVisibility(false);
     }
@@ -172,6 +208,28 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
         }
     }
     
+    /// <summary>Há um dedo no joystick.</summary>
+    public bool Held
+    {
+        get { return pointer != int.MinValue; }
+    }
+
+    /// <summary>Volante proporcional, com uma folga pequena no centro.</summary>
+    public float Steer
+    {
+        get
+        {
+            const float slack = 12f;
+            return Mathf.Sign(dragOffset.x) * Mathf.InverseLerp(slack, steerRange, Mathf.Abs(dragOffset.x));
+        }
+    }
+
+    /// <summary>Acelerar ou ré, sem perder o acelerador quando o dedo vai longe para o lado.</summary>
+    public float Throttle
+    {
+        get { return Mathf.Abs(dragOffset.y) < 20f ? 0f : Mathf.Sign(dragOffset.y); }
+    }
+
     // Propriedades públicas para acessar os valores do input
     public float Horizontal
     {

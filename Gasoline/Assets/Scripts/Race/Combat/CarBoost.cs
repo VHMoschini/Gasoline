@@ -71,6 +71,7 @@ namespace Gasoline.Combat
         private void OnDisable()
         {
             Active = false;
+            if (_self != null) _self.airBoosting = false;
             if (_car != null) _car.nitroMultiplier = 1f;
         }
 
@@ -86,6 +87,7 @@ namespace Gasoline.Combat
 
             if (running) Fill(dt);
             UpdateBoost(dt, running);
+            AirThrust(dt);
             if (running && Armed) TryHit(dt);
         }
 
@@ -114,6 +116,26 @@ namespace Gasoline.Combat
             float seconds = Mathf.Max(0.02f, Active ? Config.blendIn : Config.blendOut);
             float step = (Config.speedMultiplier - 1f) / seconds * dt;
             _car.nitroMultiplier = Exploded ? 1f : Mathf.MoveTowards(_car.nitroMultiplier, target, step);
+        }
+
+        /// <summary>
+        /// Turbo fora do chão: empurra para onde o carro aponta e deixa a queda mais lenta. Só o jogador:
+        /// o rival não sabe pousar e passaria do ponto nas rampas. Com gravidade 0 o RoofJump está com o carro.
+        /// Escreve a velocidade direto (AddForce só valeria depois), para o CarJump ainda segurar nos muros.
+        /// </summary>
+        private void AirThrust(float dt)
+        {
+            bool flying = Active && _self.IsLocalPlayer && _car.enabled && _car.gravity > 0.01f && !_sphere.isKinematic && !_car.grounded();
+            _self.airBoosting = flying;
+            if (!flying) return;
+
+            Vector3 dir = _body.rotation * Vector3.forward, v = _sphere.linearVelocity;
+            Vector3 push = dir * Mathf.Clamp(_car.EffectiveMaxSpeed - Vector3.Dot(v, dir), 0f, Config.airThrust * dt);
+            // no pulo quem cuida da altura é o CarJump; numa rampa, segura parte da gravidade do CarPhysics
+            if (Jump == null || !Jump.Jumping)
+                if (v.y < 0f) push.y += (1f - Config.airFall) * _car.gravity * _car.gravity * dt;
+            _sphere.linearVelocity += push;
+            _body.linearVelocity += push;
         }
 
         /// <summary>Gasto avulso do medidor (pulo).</summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Gasoline.Core;
 using Gasoline.FX;
@@ -6,7 +7,7 @@ using Gasoline.FX;
 namespace Gasoline.Combat
 {
     /// <summary>
-    /// Pulo vertical curto para escapar de uma batida. Gasta um pouco do medidor de boost e tem espera.
+    /// Pulo vertical para escapar de uma batida ou passar por cima de um rival. Gasta um pouco do medidor de boost e tem espera.
     /// O BoostCombat adiciona junto com o <see cref="CarBoost"/>; quem aperta é o IJumpInputProvider.
     ///
     /// A altura é calculada, não é um empurrão: a gravidade do CarPhysics no ar é forte e desigual entre
@@ -21,6 +22,7 @@ namespace Gasoline.Combat
         private const float Buffer = 0.12f;
         /// <summary>Acima do centro da esfera: cerca de 2,2 m acima do asfalto.</summary>
         private const float ClearHeight = 1.6f;
+        private const float CarLength = 5f, RoofHeight = 1.2f;
         private static readonly RaycastHit[] Hits = new RaycastHit[8];
 
         private BoostCombatConfig _config;
@@ -32,8 +34,14 @@ namespace Gasoline.Combat
 
         private bool _pressed;
         private float _wantedUntil = -1f, _readyAt = -1f;
-        private float _t, _rise, _launchY, _lastVy, _baseY;
+        private float _t, _seconds, _fall, _climb, _launchY, _lastVy, _baseY;
         private Quaternion _heading;
+        private RaceParticipant _over;
+        private float _overSpeed, _push;
+        // rival que está sendo pulado: sem colisão até sair de cima dele, senão o para-choque engancha e leva o rival junto
+        private RaceParticipant _ghost;
+        private float _ghostUntil;
+        private readonly List<Collider> _mine = new List<Collider>(), _theirs = new List<Collider>();
 
         /// <summary>No ar por causa do pulo (rampa não conta).</summary>
         public bool Jumping { get; private set; }
@@ -81,6 +89,11 @@ namespace Gasoline.Combat
         private void FixedUpdate()
         {
             if (_car == null) return;
+            if (_ghost != null && !Jumping)
+            {
+                Vector3 apart = _ghost.bodyRigidbody.position - _body.position;
+                if (apart.magnitude > CarLength || Time.time > _ghostUntil) Ghost(null);
+            }
             if (Jumping) Fly(Time.fixedDeltaTime);
             else if (Time.time <= _wantedUntil) TryJump();
         }
@@ -99,12 +112,18 @@ namespace Gasoline.Combat
             Count++;
             Jumping = true;
             _t = 0f;
-            _rise = 4f * _config.jumpHeight / _config.jumpSeconds;
+            // mesma gravidade em todas as opções de altura: mais alto também fica mais tempo no ar
+            float level = _self.IsLocalPlayer ? _config.jumpLevels[GameSettings.JumpPower - 1] : 1f;
+            _seconds = _config.jumpSeconds * Mathf.Sqrt(level);
+            _climb = 4f * _config.jumpHeight * level / _seconds;
+            _fall = 2f * _climb / _seconds;
             // na subida e na descida a altura vale em relação à ladeira
             _launchY = Mathf.Clamp(_sphere.linearVelocity.y, -25f, 12f);
             _lastVy = _launchY;
             _baseY = _sphere.position.y;
             _heading = _body.rotation;
+            AimOver();
+            _push = _self.IsLocalPlayer ? _config.jumpPush[GameSettings.JumpPush - 1] : 0f;
             if (_feel != null) _feel.NotifyJump();
             if (Jumped != null) Jumped();
         }
@@ -113,20 +132,33 @@ namespace Gasoline.Combat
         {
             if (Taken) { Stop(); return; }
             _t += dt;
-            float half = _config.jumpSeconds * 0.5f;
-            float fall = _rise / half;                      // gravidade que faz a altura e o tempo pedidos
             float real = _sphere.linearVelocity.y;
 
             if (_t > dt * 2f)
             {
-                if (_t < half && real < _lastVy - 6f) _t = half;       // bateu a cabeça: começa a cair
-                else if (_t > half && real > _lastVy + 5f) { Stop(); return; }   // apoiou em algo (teto de um rival)
+                if (_climb > 0f && real < _lastVy - 6f) _climb = 0f;       // bateu a cabeça: começa a cair
+                else if (_climb < 0f && real > _lastVy + 5f && !Bounce()) { Stop(); return; }   // apoiou em algo
             }
-            float vy = _launchY + _rise - fall * _t;
-            if ((_t > half && _car.grounded()) || _t > _config.jumpSeconds * 2.5f) { Stop(); return; }
+            _climb -= _fall * (_climb < 0f && _boost.Active ? _config.airFall : 1f) * dt;   // turbo na descida: plana
+            float vy = _launchY + _climb;
+            if (_climb < 0f && OnGhost()) Bounce();
+            else if (_climb < 0f && _car.grounded() && !Bounce()) { Stop(); return; }
+            if (_t > _seconds * 2.5f) { Stop(); return; }
+            vy = _launchY + _climb;
 
             Vector3 v = _sphere.linearVelocity, b = _body.linearVelocity;
             v.y = b.y = _lastVy = vy;
+            if (_push > 0f && (_over == null || _sphere.position.y - _baseY > RoofHeight))
+            {
+                // impulso para a frente espalhado em 0,2 s: um tranco só faria a câmera pular
+                float part = Mathf.Min(_push, _config.jumpPush[GameSettings.JumpPush - 1] * dt / 0.2f);
+                _push -= part;
+                Vector3 ahead = _heading * Vector3.forward * part;
+                ahead.y = 0f;
+                v += ahead;
+                b += ahead;
+            }
+            CarryOver(ref v, ref b, dt);
             HoldByWalls(ref v, ref b, dt);
             _sphere.linearVelocity = v;
             _body.linearVelocity = b;
@@ -135,6 +167,97 @@ namespace Gasoline.Combat
             _body.angularVelocity = Vector3.zero;
             float nose = Mathf.Clamp((vy - _launchY) * 0.7f, -9f, 9f);
             _body.MoveRotation(Quaternion.Slerp(_body.rotation, _heading * Quaternion.Euler(-nose, 0f, 0f), 0.2f));
+        }
+
+        /// <summary>
+        /// Pulo colado na traseira de um rival: sozinho ele subia e descia no mesmo lugar, porque a batida iguala as
+        /// velocidades e não há motor no ar. Só o jogador ganha esta ajuda, e só com um rival logo à frente.
+        /// </summary>
+        private void AimOver()
+        {
+            _over = null;
+            if (!_self.IsLocalPlayer) return;
+            float nearest = _config.jumpOverRange;
+            foreach (RaceParticipant p in RaceDirector.Instance.Participants)
+            {
+                if (p == null || p == _self) continue;
+                Vector3 to = p.bodyRigidbody.position - _body.position;
+                float along = Vector3.Dot(to, _heading * Vector3.forward);
+                if (along < 0f || along > nearest || Mathf.Abs(to.y) > 2f || Mathf.Abs(Vector3.Dot(to, _heading * Vector3.right)) > 2.2f) continue;
+                nearest = along;
+                _over = p;
+                // sair daqui e pousar um carro à frente, no tempo em que o pulo está acima do teto dele
+                _overSpeed = (along + CarLength) / (_seconds * 0.75f);
+            }
+            if (_over != null) Ghost(_over);
+            if (GameSettings.JumpPush == 1) _over = null;   // sem impulso: só não engancha no rival
+        }
+
+        /// <summary>Descendo em cima do rival sem colisão: o teto dele não segura, então o quique sai daqui.</summary>
+        private bool OnGhost()
+        {
+            if (_ghost == null) return false;
+            Vector3 to = _ghost.bodyRigidbody.position - _body.position;
+            return to.y < -0.8f && to.y > -1.7f && Mathf.Abs(Vector3.Dot(to, _heading * Vector3.forward)) < 4.2f;
+        }
+
+        /// <summary>Caiu no teto de um rival: quica e sai pela frente. Parado lá em cima os dois ficavam presos.</summary>
+        private bool Bounce()
+        {
+            Vector3 dir = _heading * Vector3.forward;
+            foreach (RaceParticipant p in RaceDirector.Instance.Participants)
+            {
+                if (p == null || p == _self) continue;
+                Vector3 to = p.bodyRigidbody.position - _body.position;
+                float along = Vector3.Dot(to, dir);
+                if (to.y > -0.8f || to.y < -2.6f || Mathf.Abs(along) > 4.6f || Mathf.Abs(Vector3.Dot(to, _heading * Vector3.right)) > 2.2f) continue;
+                _climb = _config.roofBounce;
+                _launchY = Mathf.Max(0f, p.sphereRigidbody.linearVelocity.y);
+                _t = 0f;
+                _baseY = _sphere.position.y - RoofHeight - 0.1f;
+                _over = p;
+                _overSpeed = Mathf.Min(16f, (along + CarLength) / (2f * _config.roofBounce / _fall));
+                Ghost(p);
+                return true;
+            }
+            return false;
+        }
+
+        private void Ghost(RaceParticipant rival)
+        {
+            if (_ghost != null) Collide(_ghost, true);
+            _ghost = rival;
+            if (rival != null) Collide(rival, false);
+        }
+
+        private void Collide(RaceParticipant rival, bool on)
+        {
+            CollidersOf(_self, _mine);
+            CollidersOf(rival, _theirs);
+            foreach (Collider a in _mine)
+                foreach (Collider b in _theirs)
+                    Physics.IgnoreCollision(a, b, !on);
+        }
+
+        private static void CollidersOf(RaceParticipant p, List<Collider> all)
+        {
+            p.GetComponentsInChildren(true, all);
+            foreach (Rigidbody r in new[] { p.bodyRigidbody, p.sphereRigidbody })
+                foreach (Collider c in r.GetComponentsInChildren<Collider>(true))
+                    if (!all.Contains(c)) all.Add(c);
+        }
+
+        private void CarryOver(ref Vector3 v, ref Vector3 b, float dt)
+        {
+            if (_over == null || _sphere.position.y - _baseY < RoofHeight) return;
+            Vector3 dir = _heading * Vector3.forward;
+            dir.y = 0f;
+            dir.Normalize();
+            if (Vector3.Dot(_body.position - _over.bodyRigidbody.position, dir) > CarLength) { _over = null; return; }   // passou
+            float missing = Vector3.Dot(_over.bodyRigidbody.linearVelocity, dir) + _overSpeed - Vector3.Dot(v, dir);
+            Vector3 push = dir * Mathf.Clamp(missing, 0f, 90f * dt);
+            v += push;
+            b += push;
         }
 
         /// <summary>
@@ -172,6 +295,7 @@ namespace Gasoline.Combat
         {
             if (!Jumping) return;
             Jumping = false;
+            _ghostUntil = Time.time + 0.6f;
             _readyAt = Time.time + _config.jumpCooldown;
         }
     }

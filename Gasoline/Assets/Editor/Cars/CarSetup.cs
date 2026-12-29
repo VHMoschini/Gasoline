@@ -123,6 +123,7 @@ namespace Gasoline.EditorTools
         public static void All()
         {
             BuildData();
+            EconomySetup.Build();   // carro ou peça nova entra na lista de preços
             PatchPrefab();
             PatchCatalog();
             PatchMenu();
@@ -631,6 +632,7 @@ namespace Gasoline.EditorTools
             high.transform.position = new Vector3(-4.35f, 2.35f, -4.8f);
             shop.Find("Wheels Camera").position = new Vector3(-3.35f, 0.32f, -8.28f);
 
+            MobileFlowSetup.AddCoinsToGarage(ui);
             foreach (Component c in ui.GetComponentsInChildren<Component>(true))
             {
                 if (c == null || !PrefabUtility.IsPartOfPrefabInstance(c)) continue;

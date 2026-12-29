@@ -37,25 +37,41 @@ namespace Gasoline.Core
     /// <summary>
     /// Ponte para o InputManager legado (teclado + joystick virtual mobile).
     /// É o provider usado por padrão quando nenhum outro é atribuído.
+    /// O DriveInput aplica as opções do jogador (aceleração automática, sensibilidade).
     /// </summary>
     public class LocalPlayerInputProvider : MonoBehaviour, IVehicleInputProvider, IBoostInputProvider, IJumpInputProvider
     {
         [Tooltip("Quando falso, o provider devolve zero (usado durante contagem regressiva / fim de corrida).")]
         public bool inputEnabled = true;
 
+        private readonly DriveInput _drive = new DriveInput();
+        private CarPhysics _car;
+
+        private void Awake()
+        {
+            _car = GetComponentInChildren<CarPhysics>();
+            _drive.Reset();
+        }
+
+        private void Update()
+        {
+            if (inputEnabled && InputManager.Instance != null) _drive.Tick(InputManager.Instance, _car, Time.deltaTime);
+            else _drive.Reset();
+        }
+
         public float Horizontal
         {
-            get { return inputEnabled && InputManager.Instance != null ? InputManager.Instance.GetHorizontal() : 0f; }
+            get { return inputEnabled ? _drive.Steer : 0f; }
         }
 
         public float Vertical
         {
-            get { return inputEnabled && InputManager.Instance != null ? InputManager.Instance.GetVertical() : 0f; }
+            get { return inputEnabled ? _drive.Throttle : 0f; }
         }
 
         public float Handbrake
         {
-            get { return inputEnabled && InputManager.Instance != null ? InputManager.Instance.GetJump() : 0f; }
+            get { return inputEnabled ? _drive.Handbrake : 0f; }
         }
 
         public bool Boost

@@ -136,7 +136,6 @@ namespace Gasoline.UI
         {
             _index++;
             _t = 0f;
-            caption.text = OnCar ? "" : _shots[_index].caption;
             _cam.PreviousStateIsValid = false;   // corte seco
             Place();
         }

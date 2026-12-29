@@ -1,0 +1,142 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f221c93fde9f77e42b5f5e38175052cb, type: 3}
+  m_Name: Economia
+  m_EditorClassIdentifier: Assembly-CSharp::Gasoline.Core.EconomyConfig
+  rewardByPlace: f40100005e010000fa000000b40000008200000064000000
+  items:
+  - item: {fileID: 11400000, guid: 75c160c108e79d446bfc056ef43624dd, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 7c70cb184a8520a45b459c50eca4e032, type: 2}
+    price: 450
+  - item: {fileID: 11400000, guid: 7f2e900974c83054bb9e14400558a335, type: 2}
+    price: 450
+  - item: {fileID: 11400000, guid: 18d035950cdf4b4458f00b3f8a298c1e, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 103bc5c580fb71248b58a781a44f0929, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 9e6c2559f53fb6246b3fc6159582dc28, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: bf522c0fd8aaac7428b19f74a84d9853, type: 2}
+    price: 3000
+  - item: {fileID: 11400000, guid: 1088f6168c0c9044daaa9611707595b9, type: 2}
+    price: 1200
+  - item: {fileID: 11400000, guid: 9677331092f969b429c1c32e194f0166, type: 2}
+    price: 2600
+  - item: {fileID: 11400000, guid: 661324a6ee33e6045aef9f888f17f824, type: 2}
+    price: 1500
+  - item: {fileID: 11400000, guid: ee329f51823261444864bafe95a3922a, type: 2}
+    price: 1000
+  - item: {fileID: 11400000, guid: e2cab4144c4953345a216e89ea2a1bf9, type: 2}
+    price: 1800
+  - item: {fileID: 11400000, guid: 931a57af0f9b45a4dbf4dc02a1684f29, type: 2}
+    price: 800
+  - item: {fileID: 11400000, guid: eb240bd944ba6ff4c81a45bdbff39521, type: 2}
+    price: 2200
+  - item: {fileID: 11400000, guid: d25120286c4f8a844b6de7d8c4cad5ff, type: 2}
+    price: 3500
+  - item: {fileID: 11400000, guid: ba37ba8b323052a4bb92fc30ac260fb3, type: 2}
+    price: 450
+  - item: {fileID: 11400000, guid: bec97bebe9a905549979d8a961ce4a17, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 88ee9dc9354c532499f1d1080addb90c, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: e8ce8437a3bf44a41a0a196546406495, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: e269d6c5bffe3df4b802025aee9dee82, type: 2}
+    price: 450
+  - item: {fileID: 11400000, guid: 68e581c70d339c44e81a66218ceb494e, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: ce195395f6d66574a8fdf846b8d3b5e0, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 5a1ba60e860642240a2b7d7a323041ef, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: c25fd951779a7dd42a749859a65b8464, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 1b836a6ee764d014eaa93cedef722c37, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 41cef18cc262dcf46b916161f6d562df, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: b9a025789b3dc3548838acc7f07f20f3, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 6b7d220c2f7516649b75fb11d19464cb, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: d3453545add8b544682a70a7a14ebe06, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 926d386af8e6ab84b8404c410c03d6ba, type: 2}
+    price: 450
+  - item: {fileID: 11400000, guid: 887fb1b0a568d594592d4215a2a9b325, type: 2}
+    price: 450
+  - item: {fileID: 11400000, guid: 616999b9f912ecc46a9bc5c2a87b1cc6, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 8427dd094629cb94f8625da21ef1e144, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: b8bd377e6727c9241884b546f185c20b, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 39574a15cc007294388908d925f465ac, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 8fdb5f49100f28345a74e0faf495217f, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 49fc19f1fbc9ed24fb5ab5f553680e16, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 07410c1651ca36b469753bd47db032d6, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 44a8e7cf7c73dfa40bb162bbafe3c8ef, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 2596f09660b30094c9d2e3d5ad393b91, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 4fbd7ff7dbe16594a91a3393a7b92b86, type: 2}
+    price: 450
+  - item: {fileID: 11400000, guid: 611d06d116b41074ab45358749c7d8d0, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: c1177fabe8a1f374f84ce585978d2ac3, type: 2}
+    price: 450
+  - item: {fileID: 11400000, guid: f13c406069012054883351dd6f63d0cc, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: f9d36f621cd19654883bed3d6276e1c9, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 844a88cfc9442094ba7c78478a72c07f, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: b1eb4419c027b1b4caab824b91646fb1, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 94d7f79d32b343646a0731e9b286ec82, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 87f71c5220668454db8e70352cf7c19e, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 1a84570a4b483414a9f15ae90eec329d, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 760903aa12ccbbb4cb0175241dafd8f4, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: bd4db36415bface40a18f58de2352d4b, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 72a906263ddedea46aae2faeca503a4f, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 85ad650fb99bd214a8def8990242732d, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 9048068f06fe581469343f55ca22b2da, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: b1d02c5056a61db428b651639ef3a568, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: a5918de3d9d2d96499bd52db5a488b38, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 9d58190634125154fb87eb3c2b4dd088, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 322012431003f9a4796e85aebbb2a5e3, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: fb949b42e6b68ce4182834bcef524602, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 001525b4b1bc46546a3a362f944b1d07, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 0dfaa3eaac316854895bc6f339578098, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 2a44f013e2402eb4dba3dc3228258328, type: 2}
+    price: 350

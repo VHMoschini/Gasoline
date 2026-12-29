@@ -34,7 +34,7 @@ namespace Gasoline.UI
 
         private void Update()
         {
-            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            if (!Input.GetKeyDown(KeyCode.Escape) || SettingsPanel.TakesBackKey) return;
             if (Paused) Resume();
             else Pause();
         }

@@ -32,9 +32,9 @@ namespace Gasoline.UI
             if (model == null || model.defaultCar == null) return;
             CarLoadout now = CarLoadout.FromPlayer(model.defaultCar);
             CarStats have = now.Stats, would = _store ? now.With(_item).Stats : have;
-            carName.text = now.car.displayName.ToUpperInvariant();
+            carName.text = (_store ? now.With(_item) : now).car.displayName.ToUpperInvariant();
             itemName.text = _item == null || _item.type == SaveItem.ItemType.Carro ? "" : _item.Label.ToUpperInvariant();
-            // na garagem o número ao lado é o que a própria peça muda; na loja, a troca
+            // na garagem o número ao lado é o que a própria peça muda; na loja (ou num carro ainda não comprado), a troca
             bool visual = _item == null || _item.type == SaveItem.ItemType.Color || _item.type == SaveItem.ItemType.Adesivo;
             for (int i = 0; i < 4; i++)
             {

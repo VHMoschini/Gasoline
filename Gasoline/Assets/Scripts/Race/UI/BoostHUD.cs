@@ -31,6 +31,8 @@ namespace Gasoline.UI
         private CarBoost.Source _shown = CarBoost.Source.None;
         private int _mode = -1;
         private float _feedUntil = -1f;
+        private TextMeshProUGUI _driftLabel;
+        private bool _driftBrakes;
 
         private void OnEnable()
         {
@@ -47,11 +49,21 @@ namespace Gasoline.UI
             gainText.text = "";
             feedText.text = "";
             if (driftButton != null)
+            {
                 driftButton.SetActive(InputManager.Instance != null && InputManager.Instance.isMobile);
+                _driftLabel = driftButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            }
         }
 
         private void Update()
         {
+            // no automático o mesmo botão freia; a opção pode mudar no meio da corrida
+            if (_driftLabel != null && _driftBrakes != GameSettings.AutoThrottle)
+            {
+                _driftBrakes = GameSettings.AutoThrottle;
+                _driftLabel.text = _driftBrakes ? "DRIFT\nFREIO" : "DRIFT";
+            }
+
             if (_feedUntil > 0f && Time.time > _feedUntil)
             {
                 _feedUntil = -1f;
@@ -102,11 +114,9 @@ namespace Gasoline.UI
         {
             string text;
             if (victim.IsLocalPlayer)
-                text = cause == "letreiro" ? "O LETREIRO TE PEGOU!"
-                     : by != null ? by.displayName.ToUpper() + " TE EXPLODIU!" : "VOCÊ EXPLODIU!";
+                text = by != null ? by.displayName.ToUpper() + " TE EXPLODIU!" : "VOCÊ EXPLODIU!";
             else if (by != null && by.IsLocalPlayer)
-                text = cause == "letreiro" ? "O LETREIRO PEGOU " + victim.displayName.ToUpper() + "!"
-                     : "VOCÊ EXPLODIU " + victim.displayName.ToUpper() + "!";
+                text = "VOCÊ EXPLODIU " + victim.displayName.ToUpper() + "!";
             else return;   // rival contra rival não enche a tela
 
             feedText.text = text;

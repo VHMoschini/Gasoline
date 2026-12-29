@@ -115,6 +115,7 @@ namespace Gasoline.EditorTools
             UnityEventTools.AddPersistentListener(
                 TextButton(Rect(panel, "Bt_Menu", mid, new Vector2(0f, -360f), new Vector2(620f, 130f)), "MENU", 56f, false).onClick, actions.GoToMenu);
             panel.gameObject.SetActive(false);
+            InstallPauseOptions(menus);
 
             // ---------- resultado ----------
             Transform results = hud.resultsPanel.transform;
@@ -141,11 +142,287 @@ namespace Gasoline.EditorTools
             UnityEventTools.AddPersistentListener(
                 TextButton(Rect(results, "Bt_Menu", mid, new Vector2(470f, -360f), new Vector2(320f, 140f)), "MENU", 54f, false).onClick, actions.GoToMenu);
 
+            InstallCoins(hud);
+
             // o joystick cobre a tela inteira: resultado e pausa precisam vir depois dele
             results.SetAsLastSibling();
             menus.SetAsLastSibling();
             InstallIntro(hud);
             EditorUtility.SetDirty(hud);
+        }
+
+        /// <summary>Moedas ganhas, ao lado do título do resultado.</summary>
+        public static void InstallCoins(RaceHUD hud)
+        {
+            Transform results = hud.resultsPanel.transform;
+            Transform old = results.Find("Coins");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            RectTransform plate = Rect(results, "Coins", new Vector2(0.5f, 0.5f), new Vector2(620f, 400f), new Vector2(400f, 150f));
+            Img(plate, Trapezoid(), Dark, false);
+            hud.coinsPanel = plate.gameObject;
+            hud.coinsText = CoinRow(plate, 76f);
+            EditorUtility.SetDirty(hud);
+        }
+
+        /// <summary>Moeda à esquerda e número à direita, dentro de uma placa.</summary>
+        private static TextMeshProUGUI CoinRow(RectTransform plate, float size)
+        {
+            float h = plate.sizeDelta.y;
+            Img(Rect(plate, "Icon", new Vector2(0f, 0.5f), new Vector2(h * 0.42f, 0f), Vector2.one * h * 0.52f), CoinIcon(), Color.white, false);
+            RectTransform r = Stretch(plate, "Text");
+            r.offsetMin = new Vector2(h * 1.02f, 0f);
+            r.offsetMax = new Vector2(-h * 0.35f, 0f);
+            TextMeshProUGUI t = Label(r, "0", size, TextAlignmentOptions.Left);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.lineSpacing = -20f;
+            return t;
+        }
+
+        /// <summary>Saldo no alto da garagem e botão de compra no carrossel de carros.</summary>
+        public static void AddCoinsToGarage(Transform ui)
+        {
+            Transform nav = ui.Find("MobileNav");
+            Transform old = nav.Find("Coins");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            RectTransform plate = Rect(nav, "Coins", new Vector2(1f, 1f), new Vector2(-60f, -60f), new Vector2(400f, 120f));
+            Img(plate, Trapezoid(), Dark, false);
+            plate.gameObject.AddComponent<CoinsLabel>().label = CoinRow(plate, 64f);
+
+            foreach (CarrouselComponent c in ui.GetComponentsInChildren<CarrouselComponent>(true))
+                if (new SerializedObject(c).FindProperty("isStore").boolValue || c.name == "SubCanvas_Carrousel_Carro") AddBuyButton(c);
+        }
+
+        private static void AddBuyButton(CarrouselComponent c)
+        {
+            Transform old = c.transform.Find("Bt_Buy");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            // ao lado do carrossel, sem cobrir a peça exposta
+            Button buy = TextButton(Rect(c.transform, "Bt_Buy", new Vector2(0.5f, 0.5f), new Vector2(-735f, -440f), new Vector2(370f, 140f)), "COMPRAR", 54f, true);
+            buy.GetComponentInChildren<TextMeshProUGUI>().lineSpacing = -20f;
+            UnityEventTools.AddPersistentListener(buy.onClick, c.BuySelected);
+            SerializedObject so = new SerializedObject(c);
+            so.FindProperty("buyButton").objectReferenceValue = buy.gameObject;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Moeda desenhada aqui, no estilo chapado do menu.</summary>
+        private static Sprite CoinIcon()
+        {
+            const string path = "Assets/Textures/UI/UI_Moeda.png";
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(path) == null)
+            {
+                const int N = 128;
+                Texture2D t = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                Color edge = new Color(0.85f, 0.5f, 0.05f), face = new Color(1f, 0.76f, 0.15f), shine = new Color(1f, 0.93f, 0.55f);
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        Vector2 p = new Vector2(x + 0.5f - N * 0.5f, y + 0.5f - N * 0.5f);
+                        float d = p.magnitude;
+                        Color c = Color.Lerp(face, edge, Mathf.Clamp01(d - 47f));
+                        // miolo: um losango claro
+                        c = Color.Lerp(shine, c, Mathf.Clamp01(Mathf.Abs(p.x) * 1.5f + Mathf.Abs(p.y) - 29f));
+                        c.a = Mathf.Clamp01(62f - d);
+                        t.SetPixel(x, y, c);
+                    }
+                File.WriteAllBytes(path, t.EncodeToPNG());
+                Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(path);
+                AsSprite(path, Vector4.zero);
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        // ------------------------------------------------------------------
+        // Opções: um prefab só, usado na pausa de cada mapa e no menu
+        // ------------------------------------------------------------------
+
+        private const string SettingsPath = "Assets/Prefabs/UI Structure/SettingsPanel.prefab";
+        private const string SettingsName = "SettingsPanel";
+
+        [MenuItem("Gasoline/Fluxo mobile/Recriar as opções e instalar no menu e nas fases", false, 83)]
+        public static void InstallOptionsEverywhere()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildSettingsPanel();
+            PatchMenuOptions();
+            foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)
+            {
+                if (!s.enabled || !s.path.Contains("GS_Map_")) continue;
+                Scene scene = EditorSceneManager.OpenScene(s.path);
+                RaceHUD hud = Object.FindFirstObjectByType<RaceHUD>();
+                Transform menus = hud != null ? hud.transform.Find(RaceMenusName) : null;
+                if (menus == null) { Debug.LogError("[MobileFlow] Sem menu de pausa: " + s.path); continue; }
+                InstallPauseOptions(menus);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+        }
+
+        [MenuItem("Gasoline/Fluxo mobile/Instalar moedas na garagem e no resultado das fases", false, 84)]
+        public static void InstallCoinsEverywhere()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EconomySetup.Build();
+            Scene garage = EditorSceneManager.OpenScene("Assets/Scenes/Garage.unity");
+            Transform ui = Find(garage, "UI");
+            AddCoinsToGarage(ui);
+            foreach (CarrouselComponent c in ui.GetComponentsInChildren<CarrouselComponent>(true))
+                if (PrefabUtility.IsPartOfPrefabInstance(c)) PrefabUtility.RecordPrefabInstancePropertyModifications(c);
+            EditorSceneManager.MarkSceneDirty(garage);
+            EditorSceneManager.SaveScene(garage);
+            foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)
+            {
+                if (!s.enabled || !s.path.Contains("GS_Map_")) continue;
+                Scene scene = EditorSceneManager.OpenScene(s.path);
+                InstallCoins(Object.FindFirstObjectByType<RaceHUD>());
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+        }
+
+        public static GameObject BuildSettingsPanel()
+        {
+            GameObject go = new GameObject(SettingsName);
+            RectTransform root = go.AddComponent<RectTransform>();
+            root.anchorMin = Vector2.zero;
+            root.anchorMax = Vector2.one;
+            root.offsetMin = root.offsetMax = Vector2.zero;
+            Img(root, null, new Color(0f, 0f, 0f, 0.86f), true);
+            SettingsPanel s = go.AddComponent<SettingsPanel>();
+            s.on = Cream;
+            s.off = Raised;
+            s.dark = Dark;
+
+            Vector2 mid = new Vector2(0.5f, 0.5f);
+            Img(Rect(root, "Card", mid, new Vector2(0f, 8f), new Vector2(1620f, 676f)), null, WithAlpha(Dark, 0.95f), false);
+            Header(Rect(root, "Header", mid, new Vector2(0f, 420f), new Vector2(640f, 110f)), "OPÇÕES", 70f);
+
+            Label(Rect(root, "ThrottleTitle", mid, new Vector2(0f, 308f), new Vector2(1240f, 56f)), "ACELERAÇÃO", 46f, TextAlignmentOptions.Center);
+            RectTransform auto = Rect(root, "Bt_Auto", mid, new Vector2(-270f, 228f), new Vector2(520f, 94f));
+            UnityEventTools.AddPersistentListener(TextButton(auto, "AUTOMÁTICA", 50f, true).onClick, s.SetAuto);
+            RectTransform manual = Rect(root, "Bt_Manual", mid, new Vector2(270f, 228f), new Vector2(520f, 94f));
+            UnityEventTools.AddPersistentListener(TextButton(manual, "MANUAL", 50f, false).onClick, s.SetManual);
+            s.autoFace = auto.GetComponent<Image>();
+            s.manualFace = manual.GetComponent<Image>();
+            s.autoLabel = auto.GetComponentInChildren<TextMeshProUGUI>();
+            s.manualLabel = manual.GetComponentInChildren<TextMeshProUGUI>();
+            s.throttleHint = Label(Rect(root, "ThrottleHint", mid, new Vector2(0f, 154f), new Vector2(1300f, 48f)), "", 36f, TextAlignmentOptions.Center);
+
+            Label(Rect(root, "SteeringTitle", mid, new Vector2(0f, 86f), new Vector2(1240f, 56f)), "SENSIBILIDADE DA DIREÇÃO", 46f, TextAlignmentOptions.Center);
+            StepButton(root, "Bt_Softer", new Vector2(-440f, 6f), false, s.Softer);
+            StepButton(root, "Bt_Sharper", new Vector2(440f, 6f), true, s.Sharper);
+            s.steps = new Image[GameSettings.MaxSteering];
+            for (int i = 0; i < s.steps.Length; i++)
+                s.steps[i] = Img(Rect(root, "Step" + (i + 1), mid, new Vector2((i - (s.steps.Length - 1) * 0.5f) * 130f, 6f), new Vector2(110f, 52f)), null, Cream, false);
+            s.steeringHint = Label(Rect(root, "SteeringHint", mid, new Vector2(0f, -68f), new Vector2(1300f, 48f)), "", 36f, TextAlignmentOptions.Center);
+
+            s.jumpHint = Choice(root, "Jump", -395f, "ALTURA DO PULO", new[] { "BAIXO", "NORMAL", "ALTO" }, s.SetJump, out s.jumpFaces, out s.jumpLabels);
+            s.pushHint = Choice(root, "Push", 395f, "IMPULSO DO PULO", new[] { "SEM", "NORMAL", "FORTE" }, s.SetPush, out s.pushFaces, out s.pushLabels);
+
+            UnityEventTools.AddPersistentListener(
+                TextButton(Rect(root, "Bt_Close", mid, new Vector2(0f, -412f), new Vector2(520f, 120f)), "VOLTAR", 58f, true).onClick, s.Close);
+
+            go.SetActive(false);
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, SettingsPath);
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        /// <summary>Metade da última linha das opções: título, três botões e a dica embaixo, que é o que devolve.</summary>
+        private static TextMeshProUGUI Choice(Transform root, string id, float x, string title, string[] names, UnityAction<int> action,
+            out Image[] faces, out TextMeshProUGUI[] labels)
+        {
+            Vector2 mid = new Vector2(0.5f, 0.5f);
+            Label(Rect(root, id + "Title", mid, new Vector2(x, -136f), new Vector2(740f, 56f)), title, 46f, TextAlignmentOptions.Center);
+            faces = new Image[names.Length];
+            labels = new TextMeshProUGUI[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                RectTransform r = Rect(root, "Bt_" + id + (i + 1), mid, new Vector2(x + (i - 1) * 246f, -216f), new Vector2(236f, 94f));
+                UnityEventTools.AddIntPersistentListener(TextButton(r, names[i], 46f, false).onClick, action, i + 1);
+                faces[i] = r.GetComponent<Image>();
+                labels[i] = r.GetComponentInChildren<TextMeshProUGUI>();
+            }
+            return Label(Rect(root, id + "Hint", mid, new Vector2(x, -290f), new Vector2(760f, 48f)), "", 34f, TextAlignmentOptions.Center);
+        }
+
+        private static void StepButton(Transform parent, string name, Vector2 at, bool plus, UnityAction action)
+        {
+            RectTransform r = Rect(parent, name, new Vector2(0.5f, 0.5f), at, new Vector2(150f, 100f));
+            Image face = Img(r, Trapezoid(), Raised, true);
+            face.pixelsPerUnitMultiplier = 2.4f;
+            face.raycastPadding = Vector4.one * -15f;
+            Vector2 mid = new Vector2(0.5f, 0.5f);
+            Img(Rect(r, "H", mid, Vector2.zero, new Vector2(50f, 11f)), null, Cream, false);
+            if (plus) Img(Rect(r, "V", mid, Vector2.zero, new Vector2(11f, 50f)), null, Cream, false);
+            UnityEventTools.AddPersistentListener(MakeButton(r, face).onClick, action);
+        }
+
+        private static SettingsPanel AddSettings(Transform parent)
+        {
+            Transform old = parent.Find(SettingsName);
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SettingsPath);
+            if (prefab == null) prefab = BuildSettingsPanel();
+            GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.transform.SetAsLastSibling();
+            return go.GetComponent<SettingsPanel>();
+        }
+
+        /// <summary>Botão OPÇÕES no painel de pausa. Fica dentro dele: fechar a pausa fecha as opções.</summary>
+        public static void InstallPauseOptions(Transform menus)
+        {
+            Transform panel = menus.Find("PausePanel");
+            Transform old = panel.Find("Bt_Options");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            SettingsPanel settings = AddSettings(panel);
+
+            RectTransform options = Rect(panel, "Bt_Options", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 120f));
+            UnityEventTools.AddPersistentListener(TextButton(options, "OPÇÕES", 56f, false).onClick, settings.Open);
+            settings.transform.SetAsLastSibling();
+
+            Place(panel, "Header", 400f, 130f);
+            Place(panel, "Bt_Resume", 235f, 130f);
+            Place(panel, "Bt_Options", 85f, 120f);
+            Place(panel, "Bt_Restart", -60f, 120f);
+            Place(panel, "Bt_Stages", -205f, 120f);
+            Place(panel, "Bt_Menu", -350f, 120f);
+        }
+
+        private static void Place(Transform panel, string name, float y, float height)
+        {
+            RectTransform r = (RectTransform)panel.Find(name);
+            r.anchoredPosition = new Vector2(0f, y);
+            r.sizeDelta = new Vector2(r.sizeDelta.x, height);
+        }
+
+        /// <summary>Botão no canto do menu inicial. O resto da tela continua sendo "toque para jogar".</summary>
+        public static void PatchMenuOptions()
+        {
+            Scene scene = EditorSceneManager.OpenScene("Assets/Scenes/Menu.unity");
+            Transform old = Find(scene, "Options");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            Transform inside = Find(scene, "Dinamic_Elements/Canvas").Find("Options");
+            if (inside != null) Object.DestroyImmediate(inside.gameObject);
+
+            // Canvas próprio: o do menu fica na câmera, e o desfoque dela borrava as letras
+            GameObject go = new GameObject("Options");
+            Canvas canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = -1;   // atrás do fade de troca de cena
+            CanvasScaler scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            go.AddComponent<GraphicRaycaster>();
+            Transform root = go.transform;
+            RectTransform safe = Stretch(root, "SafeArea");
+            safe.gameObject.AddComponent<SafeAreaFitter>();
+            Button open = TextButton(Rect(safe, "Bt_Options", Vector2.one, new Vector2(-60f, -60f), new Vector2(330f, 120f)), "OPÇÕES", 50f, false);
+            UnityEventTools.AddPersistentListener(open.onClick, AddSettings(root).Open);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
         }
 
         // ------------------------------------------------------------------
@@ -358,6 +635,8 @@ namespace Gasoline.EditorTools
             Button race = TextButton(Rect(nav, "Bt_Race", new Vector2(1f, 0f), new Vector2(-70f, 70f), new Vector2(480f, 150f)), "CORRER", 80f, true);
             UnityEventTools.AddStringPersistentListener(race.onClick, loader.FadeToLevel, "StageSelect");
 
+            AddCoinsToGarage(ui);
+
             // os carrosséis são instâncias de prefab: sem registrar, a mudança some ao salvar
             foreach (Component c in ui.GetComponentsInChildren<Component>(true))
             {
@@ -435,15 +714,6 @@ namespace Gasoline.EditorTools
                 face.raycastPadding = Vector4.one * -50f;
             }
 
-            SerializedObject so = new SerializedObject(c);
-            if (!so.FindProperty("isStore").boolValue) return;
-            Transform old = c.transform.Find("Bt_Buy");
-            if (old != null) Object.DestroyImmediate(old.gameObject);
-            // ao lado do carrossel, sem cobrir a peça exposta
-            Button buy = TextButton(Rect(c.transform, "Bt_Buy", new Vector2(0.5f, 0.5f), new Vector2(-735f, -440f), new Vector2(370f, 140f)), "COMPRAR", 64f, true);
-            UnityEventTools.AddPersistentListener(buy.onClick, c.BuySelected);
-            so.FindProperty("buyButton").objectReferenceValue = buy.gameObject;
-            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>Aviso de carga no prefab do fade, e registro de toque desligado (custa quadros no aparelho).</summary>

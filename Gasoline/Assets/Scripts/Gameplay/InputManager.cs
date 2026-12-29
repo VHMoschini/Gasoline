@@ -140,6 +140,18 @@ public class InputManager : MonoBehaviour
         return value;
     }
     
+    /// <summary>Volante analógico (-1 a 1): proporcional ao quanto o dedo andou para o lado.</summary>
+    public float GetSteer()
+    {
+        return isMobile && virtualJoystick != null && virtualJoystick.Held ? virtualJoystick.Steer : Input.GetAxis("Horizontal");
+    }
+
+    /// <summary>Acelerador do direcional sem depender do quanto o volante está virado.</summary>
+    public float GetThrottle()
+    {
+        return isMobile && virtualJoystick != null && virtualJoystick.Held ? virtualJoystick.Throttle : Input.GetAxis("Vertical");
+    }
+
     /// <summary>
     /// Retorna o vetor de movimento (x = horizontal, y = vertical)
     /// </summary>

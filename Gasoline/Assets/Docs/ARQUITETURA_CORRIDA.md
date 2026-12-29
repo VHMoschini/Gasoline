@@ -544,6 +544,21 @@ decoração.**
 
 ---
 
+## Opções de direção
+
+- **Onde:** botão OPÇÕES no menu e na pausa. Um prefab só (`Prefabs/UI Structure/SettingsPanel.prefab`), montado por
+  `MobileFlowSetup.BuildSettingsPanel`. Para refazer tudo: **Gasoline > Fluxo mobile > Recriar as opções e instalar no menu e nas fases**.
+- **Dados:** `Gameplay/GameSettings.cs` (`PlayerPrefs` `gasoline.autoThrottle`, `gasoline.steering`, `gasoline.jump` e `gasoline.jumpPush`). Valem na hora.
+  Padrão: automática, sensibilidade 3, altura e impulso do pulo no NORMAL.
+- **Regras:** `Gameplay/DriveInput.cs`, usado só pelo `LocalPlayerInputProvider`. A IA e as cenas antigas não mudam.
+- **Aceleração automática:** toque em DRIFT virando derrapa; segurar mais de 0,35 s freia e, parado, dá ré. No teclado, Espaço faz o mesmo e S freia.
+- **Sensibilidade 1 a 4:** volante proporcional (130 unidades do Canvas até o fim, `steerRange`), com curva e velocidade de resposta que
+  ficam mais suaves de 10 a 45 m/s. Devagar e em drift a resposta é direta. **5** é a resposta original (8 direções, volante cheio).
+- **Medido a 160 km/h, dedo a 60 unidades por 0,4 s:** sensibilidade 5 vira 35° e entra em drift; 3 vira 8°; 1 vira 4°.
+- **Teste em Play:** `DriveOptionsProbe.Run(pasta)`, com a corrida carregada (~30 s).
+
+---
+
 ## Visual noturno e efeitos cartoon
 
 - **Carro:** `CarLook` troca o material por `Gasoline/ToonCar` só na corrida (a garagem não muda), recebe a luz da rua,
@@ -630,20 +645,35 @@ Nasceram simples, para comparar ideias de jogo. Avalanche e Cozinha já têm o v
 - **O que é:** dois cortes do mapa e um terceiro no carro (5,6 s) antes da contagem. Um toque pula. Quem já largou naquele mapa
   vê só o corte do carro (`PlayerPrefs` `gasoline.introSeen.<trackId>`; apagar a chave mostra a completa de novo).
 - **Arquivos:** `Race/UI/MapIntro.cs` (roda os cortes) e `Race/Core/MapIntroShots.cs` (os dados). `RaceDirector.HoldIntro` segura a contagem.
-- **Ajustes:** `Assets/Generated/Config/MapIntros.asset` (posição, alvo, tempo, legenda de cada corte). Mapa sem cortes escritos usa cortes
+- **Ajustes:** `Assets/Generated/Config/MapIntros.asset` (posição, alvo, tempo, legenda de cada corte; as legendas não aparecem mais na tela). Mapa sem cortes escritos usa cortes
   automáticos tirados do traçado.
 - **Instalar em um mapa:** abrir a cena e usar `Gasoline > Fluxo mobile > Instalar abertura e botão de pulo no mapa aberto`.
   Hoje está nos cinco mapas da escolha de fase.
 
-## Pulo vertical (protótipo)
+## Moedas e compras
 
-- **Regras:** 2,2 m de altura, 0,72 s no ar, gasta 12% do medidor de boost, espera de 1,5 s, sem direção no ar. Botão PULO ou tecla E.
-  Muro alto continua segurando o carro. Os rivais não pulam.
-- **Arquivos:** `Race/Combat/CarJump.cs`; os números ficam em `Assets/Generated/Config/BoostCombat.asset` (`jump...`).
+- **Prêmio:** só quem termina a corrida ganha, uma vez por corrida, pela colocação: 500, 350, 250, 180, 130 e 100. `RaceDirector.BuildResults`.
+- **Preços e prêmios:** `Assets/Resources/Economia.asset` (`Race/Core/EconomyConfig.cs`). Preço 0 = já vem liberado. `EconomySetup.Build` só
+  acrescenta itens novos, nunca troca um preço editado à mão.
+- **Salvo no aparelho:** `PlayerDatabase`, em `PlayerPrefs` `gasoline.player` (moedas, comprados e em uso). Apagar a chave zera o jogador.
+- **Onde compra:** carros na OFICINA (dá para olhar antes de comprar), peças no VENDEDOR.
+- **Frases de evento:** saíram da tela. O sinal `TrackEventFired` continua existindo porque a jogabilidade usa. Ficaram o aviso de volta e os de explosão.
+
+## Pulo e turbo no ar
+
+- **Regras:** 4,2 m de altura e 1,05 s no ar no NORMAL (BAIXO 76%, ALTO 135%), gasta 12% do medidor, espera de 1,5 s, sem direção no ar.
+  Botão PULO ou tecla E. Muro alto continua segurando o carro. Os rivais não pulam.
+- **Impulso para a frente:** SEM, NORMAL (+9 m/s) ou FORTE (+16 m/s), nas opções. Só o jogador.
+- **Por cima do rival:** com um rival a até 9 m à frente, os dois carros param de colidir durante o pulo (o para-choque enganchava e
+  matava o pulo) e, com impulso, o carro ganha a velocidade que falta para passar. Cair no teto de um rival quica e sai pela frente.
+- **Turbo no ar:** `CarBoost.AirThrust` empurra para onde o carro aponta, também em rampas, até o mesmo teto do chão, e a descida fica
+  mais lenta (`airFall`). Só o jogador. Com `RoofJump`, ímã ou neve no comando do carro ele não age.
+- **Fumaça:** `FX/CarJumpFX.cs`, um anel no chão e um jato embaixo do carro (o jato some na qualidade Low). Montagem: `Editor/FX/JumpSmokeSetup.cs`.
+- **Arquivos:** `Race/Combat/CarJump.cs`; os números ficam em `Assets/Generated/Config/BoostCombat.asset` (`jump...`, `roofBounce`, `air...`).
 - **Ímã, bola de neve, torradeira, explosão e reset** têm prioridade e encerram o pulo. O ataque de boost erra quem está mais de 0,9 m acima.
-- **Medido contra um rival parado:** sem pulo o carro a 108 km/h para; pulando de 10 a 16 m antes, mantém de 70% a 88% da velocidade.
-  A 72 km/h, pular a 8 m ainda bate na descida; a 10 m passa.
-- **Testes em Play:** `IntroJumpProbe` (`Intro`, `Jumps`, `Interrupt`) e `IntroTouchProbe`, em `Assets/Editor/MobileFlow`.
+- **Medido (`AirProbe`, Neon Touge):** passou por cima do rival parado e andando, a 72 a 144 km/h, com o pulo dado de 4,5 a 34 m antes, nas três
+  alturas, com e sem impulso. Pulo de 90 km/h com turbo sai a 209 km/h no pouso; sem turbo nem impulso, a 100 km/h.
+- **Testes em Play:** `AirProbe.Run` (pulo sobre rival e turbo no ar), `IntroJumpProbe` (`Intro`, `Jumps`, `Interrupt`) e `IntroTouchProbe`, em `Assets/Editor/MobileFlow`.
 - **Falta testar:** pessoa jogando, celular, e regenerar os mapas do zero.
 
 ## Carros, peças e status

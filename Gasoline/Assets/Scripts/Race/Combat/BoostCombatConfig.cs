@@ -66,14 +66,28 @@ namespace Gasoline.Combat
         [Header("Pulo")]
         [Tooltip("Medidor gasto em cada pulo.")]
         [Range(0f, 1f)] public float jumpCost = 0.12f;
-        [Tooltip("Altura (m). O carro tem cerca de 1,4 m: abaixo disso não passa por cima de ninguém.")]
-        [Range(0.5f, 4f)] public float jumpHeight = 2.4f;
-        [Tooltip("Tempo no ar em chão plano (s).")]
-        [Range(0.3f, 1.5f)] public float jumpSeconds = 0.75f;
+        [Tooltip("Altura (m) na opção NORMAL. Os carros têm até 1,85 m: com folga para passar por cima de um deles andando.")]
+        [Range(0.5f, 8f)] public float jumpHeight = 4.2f;
+        [Tooltip("Tempo no ar em chão plano (s) nessa altura. Nas outras opções o tempo acompanha a altura.")]
+        [Range(0.3f, 2f)] public float jumpSeconds = 1.05f;
+        [Tooltip("Altura das opções BAIXO, NORMAL e ALTO em relação a jumpHeight.")]
+        public float[] jumpLevels = { 0.76f, 1f, 1.35f };
+        [Tooltip("Velocidade (m/s) ganha para a frente no pulo nas opções SEM, NORMAL e FORTE. Só o jogador.")]
+        public float[] jumpPush = { 0f, 9f, 16f };
+        [Tooltip("Pulo com um rival até esta distância (m) à frente: ganha a velocidade que faltar para passar por cima dele. Desligado na opção SEM.")]
+        public float jumpOverRange = 9f;
+        [Tooltip("Velocidade (m/s) para cima ao cair no teto de um rival: quica e sai pela frente.")]
+        public float roofBounce = 7f;
         [Tooltip("Espera depois de pousar (s).")]
         public float jumpCooldown = 1.5f;
         [Tooltip("Diferença de altura (m) a partir da qual um ataque de boost passa por baixo do pulo.")]
         public float jumpDodgeHeight = 0.9f;
+
+        [Header("Turbo no ar (só o jogador)")]
+        [Tooltip("Empurrão (m/s²) na direção em que o carro aponta. O teto é a mesma velocidade do turbo no chão.")]
+        public float airThrust = 26f;
+        [Tooltip("Quanto da gravidade sobra na descida com o turbo ligado. Menor = plana mais.")]
+        [Range(0.1f, 1f)] public float airFall = 0.45f;
 
         [Header("Rivais")]
         [Tooltip("Os rivais também usam boost e podem explodir você.")]

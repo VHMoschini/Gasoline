@@ -59,6 +59,8 @@ namespace Gasoline.Core
         public string trackId;
         public RaceResultRow[] rows = new RaceResultRow[0];
         public int playerPlace = -1;
+        /// <summary>Moedas que o jogador ganhou nesta corrida (já somadas ao saldo).</summary>
+        public int coins;
     }
 
     public struct RaceResultRow

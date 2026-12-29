@@ -55,6 +55,9 @@ namespace Gasoline.Core
         /// </summary>
         [System.NonSerialized] public float safetyGraceUntil;
 
+        /// <summary>Voando com o turbo ligado (o CarBoost escreve).</summary>
+        [System.NonSerialized] public bool airBoosting;
+
         private TrackDefinition _track;
         private IVehicleInputProvider _input;
 

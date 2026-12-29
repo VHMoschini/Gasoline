@@ -57,7 +57,7 @@ namespace Gasoline.Core
         private StateMachine<RaceDirector> _machine;
         private int _finishedCount;
         private int _countdownShown = -1;
-        private bool _introHeld;
+        private bool _introHeld, _rewarded;
 
         public IReadOnlyList<RaceParticipant> Participants { get { return _participants; } }
         public string Phase { get { return _machine != null ? _machine.CurrentId : RacePhase.Loading; } }
@@ -386,10 +386,11 @@ namespace Gasoline.Core
                 _offTrackTimers.TryGetValue(p, out off);
                 // Sem chão = em cima de outro carro ou preso no cenário: o acelerador não age.
                 // Nenhum salto do jogo passa de 1,5 s, então 2 s sem chão também devolvem à pista.
+                // Com o turbo ligado no ar o voo pode durar mais: o relógio espera.
                 bool grounded = p.car == null || p.car.grounded();
                 bool outside = IsOffTrack(p);
-                if (outside || !grounded) off += dt;
-                else
+                if (outside || (!grounded && !p.airBoosting)) off += dt;
+                else if (grounded)
                 {
                     off = 0f;
                     p.lastTrackPosition = pos;
@@ -504,10 +505,17 @@ namespace Gasoline.Core
                 row.finished = p.finished;
                 results.rows[i] = row;
 
-                if (row.isPlayer) results.playerPlace = row.place;
+                if (row.isPlayer)
+                {
+                    results.playerPlace = row.place;
+                    if (row.finished) results.coins = EconomyConfig.RewardFor(row.place);
+                }
             }
 
             RaceSession.LastResults = results;
+            // o último rival a chegar monta o resultado de novo: o prêmio é um só
+            if (!_rewarded) PlayerDatabase.AddCoins(results.coins);
+            _rewarded |= results.coins > 0;
         }
     }
 }

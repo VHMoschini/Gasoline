@@ -11,7 +11,7 @@ public class BackKeyButton : MonoBehaviour
 
     private void Update()
     {
-        if (!Input.GetKeyDown(KeyCode.Escape)) return;
+        if (!Input.GetKeyDown(KeyCode.Escape) || Gasoline.UI.SettingsPanel.TakesBackKey) return;
         if (button == null) Application.Quit();
         else if (button.isActiveAndEnabled && button.interactable) button.onClick.Invoke();
     }

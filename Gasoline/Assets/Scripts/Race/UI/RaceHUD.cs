@@ -26,8 +26,11 @@ namespace Gasoline.UI
         public TextMeshProUGUI resultsText;
         [Tooltip("Opcional: título separado, com a colocação do jogador.")]
         public TextMeshProUGUI resultsTitle;
+        [Tooltip("Moedas ganhas. O painel some quando não houve prêmio.")]
+        public GameObject coinsPanel;
+        public TextMeshProUGUI coinsText;
 
-        [Header("Banner de evento")]
+        [Header("Aviso de volta")]
         public float bannerSeconds = 3.5f;
 
         private RaceDirector _director;
@@ -39,7 +42,6 @@ namespace Gasoline.UI
             RaceSignals.CountdownTick += OnCountdown;
             RaceSignals.RaceStarted += OnRaceStarted;
             RaceSignals.PhaseChanged += OnPhaseChanged;
-            RaceSignals.TrackEventFired += OnTrackEvent;
             RaceSignals.LapCompleted += OnLapCompleted;
         }
 
@@ -48,7 +50,6 @@ namespace Gasoline.UI
             RaceSignals.CountdownTick -= OnCountdown;
             RaceSignals.RaceStarted -= OnRaceStarted;
             RaceSignals.PhaseChanged -= OnPhaseChanged;
-            RaceSignals.TrackEventFired -= OnTrackEvent;
             RaceSignals.LapCompleted -= OnLapCompleted;
         }
 
@@ -133,11 +134,6 @@ namespace Gasoline.UI
                 ShowBanner("VOLTA " + lap);
         }
 
-        private void OnTrackEvent(string id, string message)
-        {
-            if (!string.IsNullOrEmpty(message)) ShowBanner(message);
-        }
-
         public void ShowBanner(string message)
         {
             if (bannerText == null) return;
@@ -171,6 +167,12 @@ namespace Gasoline.UI
             if (resultsText == null) return;
 
             RaceResults results = RaceSession.LastResults;
+            if (coinsPanel != null)
+            {
+                bool won = results != null && results.coins > 0;
+                coinsPanel.SetActive(won);
+                if (won) coinsText.text = "+" + PlayerDatabase.Format(results.coins) + "\n<size=52%>TOTAL " + PlayerDatabase.Format(PlayerDatabase.Coins) + "</size>";
+            }
             _sb.Length = 0;
 
             if (results == null || results.rows.Length == 0)

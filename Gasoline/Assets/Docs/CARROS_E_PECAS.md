@@ -19,6 +19,11 @@ Quatro atributos (velocidade, aceleração, drift, peso). A soma é zero em todo
 | Drift | 1,5% menos aderência no drift, 1% mais volante e velocidade no drift, 4% mais boost ganho derrapando |
 | Peso | 4% de massa: empurra mais nas batidas (o volante é compensado) |
 
+## Preços
+
+Ficam em `Assets/Resources/Economia.asset`, em moedas. O Clássico, as cores, os adesivos e as peças de série são grátis; carros de 800 (Tijolo) a
+3.500 (Turbina); peças de 350 a 450. Detalhes em `ARQUITETURA_CORRIDA.md`, "Moedas e compras". Carro novo precisa rodar `CarSetup` para entrar na lista.
+
 ## Refazer ou mudar
 - Tabelas de carros e peças: `Assets/Editor/Cars/CarSetup.cs`. Depois de mudar: menu **Gasoline > Carros > Refazer tudo** (com a cena salva; ele abre e salva a `Garage.unity`).
 - Modelos: `ArtSource/Carros` (`carros.py`, `corpo.py`, `pecas.py`). `./run.sh <ids>` exporta para `out/`, `--previa --pecas` renderiza. Copiar o FBX para `Assets/Art/Carros` e o JSON para `ArtSource/Carros/medidas`.
