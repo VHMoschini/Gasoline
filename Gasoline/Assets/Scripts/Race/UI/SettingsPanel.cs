@@ -13,6 +13,10 @@ namespace Gasoline.UI
         public Image autoFace, manualFace;
         public TextMeshProUGUI autoLabel, manualLabel;
         public TextMeshProUGUI throttleHint;
+        [Tooltip("Ligado e desligado.")]
+        public Image[] blurFaces;
+        public TextMeshProUGUI[] blurLabels;
+        public TextMeshProUGUI blurHint;
         [Tooltip("Um por nível de sensibilidade, do mais suave ao original.")]
         public Image[] steps;
         public TextMeshProUGUI steeringHint;
@@ -57,6 +61,7 @@ namespace Gasoline.UI
 
         public void SetAuto() { GameSettings.AutoThrottle = true; Show(); }
         public void SetManual() { GameSettings.AutoThrottle = false; Show(); }
+        public void SetBlur(int choice) { GameSettings.MotionBlur = choice == 1; Show(); }
         public void Softer() { GameSettings.Steering--; Show(); }
         public void Sharper() { GameSettings.Steering++; Show(); }
         public void SetJump(int level) { GameSettings.JumpPower = level; Show(); }
@@ -79,8 +84,11 @@ namespace Gasoline.UI
             manualFace.color = auto ? off : on;
             autoLabel.color = auto ? dark : on;
             manualLabel.color = auto ? on : dark;
-            throttleHint.text = auto ? "O carro acelera sozinho. DRIFT: um toque derrapa, segurar freia."
-                                     : "Acelere empurrando o direcional para cima. Para baixo, freia.";
+            throttleHint.text = auto ? "O carro acelera sozinho. Segurar DRIFT freia."
+                                     : "Direcional para cima acelera, para baixo freia.";
+
+            Pick(blurFaces, blurLabels, GameSettings.MotionBlur ? 1 : 2);
+            blurHint.text = GameSettings.MotionBlur ? "A pista borra com a velocidade." : "Imagem sempre nítida.";
 
             int level = GameSettings.Steering;
             for (int i = 0; i < steps.Length; i++) steps[i].color = i < level ? on : off;

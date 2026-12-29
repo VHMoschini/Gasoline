@@ -298,16 +298,17 @@ namespace Gasoline.EditorTools
             Img(Rect(root, "Card", mid, new Vector2(0f, 8f), new Vector2(1620f, 676f)), null, WithAlpha(Dark, 0.95f), false);
             Header(Rect(root, "Header", mid, new Vector2(0f, 420f), new Vector2(640f, 110f)), "OPÇÕES", 70f);
 
-            Label(Rect(root, "ThrottleTitle", mid, new Vector2(0f, 308f), new Vector2(1240f, 56f)), "ACELERAÇÃO", 46f, TextAlignmentOptions.Center);
-            RectTransform auto = Rect(root, "Bt_Auto", mid, new Vector2(-270f, 228f), new Vector2(520f, 94f));
-            UnityEventTools.AddPersistentListener(TextButton(auto, "AUTOMÁTICA", 50f, true).onClick, s.SetAuto);
-            RectTransform manual = Rect(root, "Bt_Manual", mid, new Vector2(270f, 228f), new Vector2(520f, 94f));
-            UnityEventTools.AddPersistentListener(TextButton(manual, "MANUAL", 50f, false).onClick, s.SetManual);
+            Label(Rect(root, "ThrottleTitle", mid, new Vector2(-395f, 308f), new Vector2(740f, 56f)), "ACELERAÇÃO", 46f, TextAlignmentOptions.Center);
+            RectTransform auto = Rect(root, "Bt_Auto", mid, new Vector2(-579.5f, 228f), new Vector2(359f, 94f));
+            UnityEventTools.AddPersistentListener(TextButton(auto, "AUTOMÁTICA", 46f, true).onClick, s.SetAuto);
+            RectTransform manual = Rect(root, "Bt_Manual", mid, new Vector2(-210.5f, 228f), new Vector2(359f, 94f));
+            UnityEventTools.AddPersistentListener(TextButton(manual, "MANUAL", 46f, false).onClick, s.SetManual);
             s.autoFace = auto.GetComponent<Image>();
             s.manualFace = manual.GetComponent<Image>();
             s.autoLabel = auto.GetComponentInChildren<TextMeshProUGUI>();
             s.manualLabel = manual.GetComponentInChildren<TextMeshProUGUI>();
-            s.throttleHint = Label(Rect(root, "ThrottleHint", mid, new Vector2(0f, 154f), new Vector2(1300f, 48f)), "", 36f, TextAlignmentOptions.Center);
+            s.throttleHint = Label(Rect(root, "ThrottleHint", mid, new Vector2(-395f, 154f), new Vector2(760f, 48f)), "", 34f, TextAlignmentOptions.Center);
+            s.blurHint = Choice(root, "Blur", 395f, 308f, "MOTION BLUR", new[] { "LIGADO", "DESLIGADO" }, s.SetBlur, out s.blurFaces, out s.blurLabels);
 
             Label(Rect(root, "SteeringTitle", mid, new Vector2(0f, 86f), new Vector2(1240f, 56f)), "SENSIBILIDADE DA DIREÇÃO", 46f, TextAlignmentOptions.Center);
             StepButton(root, "Bt_Softer", new Vector2(-440f, 6f), false, s.Softer);
@@ -317,8 +318,8 @@ namespace Gasoline.EditorTools
                 s.steps[i] = Img(Rect(root, "Step" + (i + 1), mid, new Vector2((i - (s.steps.Length - 1) * 0.5f) * 130f, 6f), new Vector2(110f, 52f)), null, Cream, false);
             s.steeringHint = Label(Rect(root, "SteeringHint", mid, new Vector2(0f, -68f), new Vector2(1300f, 48f)), "", 36f, TextAlignmentOptions.Center);
 
-            s.jumpHint = Choice(root, "Jump", -395f, "ALTURA DO PULO", new[] { "BAIXO", "NORMAL", "ALTO" }, s.SetJump, out s.jumpFaces, out s.jumpLabels);
-            s.pushHint = Choice(root, "Push", 395f, "IMPULSO DO PULO", new[] { "SEM", "NORMAL", "FORTE" }, s.SetPush, out s.pushFaces, out s.pushLabels);
+            s.jumpHint = Choice(root, "Jump", -395f, -136f, "ALTURA DO PULO", new[] { "BAIXO", "NORMAL", "ALTO" }, s.SetJump, out s.jumpFaces, out s.jumpLabels);
+            s.pushHint = Choice(root, "Push", 395f, -136f, "IMPULSO DO PULO", new[] { "SEM", "NORMAL", "FORTE" }, s.SetPush, out s.pushFaces, out s.pushLabels);
 
             UnityEventTools.AddPersistentListener(
                 TextButton(Rect(root, "Bt_Close", mid, new Vector2(0f, -412f), new Vector2(520f, 120f)), "VOLTAR", 58f, true).onClick, s.Close);
@@ -329,22 +330,23 @@ namespace Gasoline.EditorTools
             return prefab;
         }
 
-        /// <summary>Metade da última linha das opções: título, três botões e a dica embaixo, que é o que devolve.</summary>
-        private static TextMeshProUGUI Choice(Transform root, string id, float x, string title, string[] names, UnityAction<int> action,
+        /// <summary>Meia linha das opções: título, dois ou três botões e a dica embaixo, que é o que devolve.</summary>
+        private static TextMeshProUGUI Choice(Transform root, string id, float x, float y, string title, string[] names, UnityAction<int> action,
             out Image[] faces, out TextMeshProUGUI[] labels)
         {
             Vector2 mid = new Vector2(0.5f, 0.5f);
-            Label(Rect(root, id + "Title", mid, new Vector2(x, -136f), new Vector2(740f, 56f)), title, 46f, TextAlignmentOptions.Center);
+            Label(Rect(root, id + "Title", mid, new Vector2(x, y), new Vector2(740f, 56f)), title, 46f, TextAlignmentOptions.Center);
             faces = new Image[names.Length];
             labels = new TextMeshProUGUI[names.Length];
+            float step = 738f / names.Length;
             for (int i = 0; i < names.Length; i++)
             {
-                RectTransform r = Rect(root, "Bt_" + id + (i + 1), mid, new Vector2(x + (i - 1) * 246f, -216f), new Vector2(236f, 94f));
+                RectTransform r = Rect(root, "Bt_" + id + (i + 1), mid, new Vector2(x + (i - (names.Length - 1) * 0.5f) * step, y - 80f), new Vector2(step - 10f, 94f));
                 UnityEventTools.AddIntPersistentListener(TextButton(r, names[i], 46f, false).onClick, action, i + 1);
                 faces[i] = r.GetComponent<Image>();
                 labels[i] = r.GetComponentInChildren<TextMeshProUGUI>();
             }
-            return Label(Rect(root, id + "Hint", mid, new Vector2(x, -290f), new Vector2(760f, 48f)), "", 34f, TextAlignmentOptions.Center);
+            return Label(Rect(root, id + "Hint", mid, new Vector2(x, y - 154f), new Vector2(760f, 48f)), "", 34f, TextAlignmentOptions.Center);
         }
 
         private static void StepButton(Transform parent, string name, Vector2 at, bool plus, UnityAction action)

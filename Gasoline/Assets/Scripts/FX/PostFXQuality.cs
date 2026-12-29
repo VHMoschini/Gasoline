@@ -12,7 +12,8 @@ namespace Gasoline.FX
     ///   Alto:  Race_High (o mesmo com bloom completo) + pulso de aberração
     ///          cromática (fastMode) no boost do jogador.
     /// Mapa noturno usa Race_Night_*: câmera HDR, ACES e neon acima de 1 para o bloom pegar.
-    /// Nunca AO, SSR, lens distortion nem motion blur no celular.
+    /// Médio e Alto: motion blur próprio de uma passada (CameraBlur), se o jogador deixar ligado nas OPÇÕES.
+    /// Nunca AO, SSR, lens distortion nem o motion blur do pacote no celular.
     /// </summary>
     [RequireComponent(typeof(PostProcessLayer))]
     public class PostFXQuality : MonoBehaviour
@@ -35,6 +36,7 @@ namespace Gasoline.FX
         private PostProcessLayer _layer;
         private FXQuality.Tier _tier = (FXQuality.Tier)(-1);
         private ChromaticAberration _ca;
+        private CameraBlur _blur;
         private CarFeelState _player;
         private float _lookTimer;
         private float _pulse;
@@ -51,12 +53,14 @@ namespace Gasoline.FX
             _tier = (FXQuality.Tier)(-1);
             if (_player != null) _player.BoostStarted -= OnBoost;
             _player = null;
+            CameraBlur.Car = null;
         }
 
         private void Apply(FXQuality.Tier tier)
         {
             _tier = tier;
             _ca = null;
+            _blur = null;
             bool on = tier != FXQuality.Tier.Low && volume != null;
             _layer.enabled = on;
             GetComponent<Camera>().allowHDR = on && hdr;
@@ -81,6 +85,13 @@ namespace Gasoline.FX
             {
                 volume.sharedProfile = mobileProfile;
             }
+
+            // também na cópia: o asset do perfil não guarda o borrão
+            PostProcessProfile copy = volume.profile;
+            if (copy == null) return;
+            _blur = copy.AddSettings<CameraBlur>();
+            _blur.shutter.overrideState = _blur.maxLength.overrideState = true;
+            _blur.enabled.Override(false);
         }
 
         private void OnBoost()
@@ -93,7 +104,8 @@ namespace Gasoline.FX
             FXQuality.Tier tier = FXQuality.Current;
             if (tier != _tier) Apply(tier);
 
-            if (_ca == null) return;
+            if (_blur != null) _blur.enabled.value = GameSettings.MotionBlur && !FXQuality.ReduceMotion;
+            if (_ca == null && _blur == null) return;
 
             if (_player == null)
             {
@@ -106,11 +118,12 @@ namespace Gasoline.FX
                     {
                         _player = d.LocalPlayer.car.GetComponent<CarFeelState>();
                         if (_player != null) _player.BoostStarted += OnBoost;
+                        CameraBlur.Car = d.LocalPlayer.car.transform;
                     }
                 }
             }
 
-            if (_pulse > 0f)
+            if (_ca != null && _pulse > 0f)
             {
                 _pulse = Mathf.Max(0f, _pulse - Time.deltaTime / boostPulseTime);
                 float e = _pulse * _pulse;

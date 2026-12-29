@@ -548,7 +548,7 @@ decoração.**
 
 - **Onde:** botão OPÇÕES no menu e na pausa. Um prefab só (`Prefabs/UI Structure/SettingsPanel.prefab`), montado por
   `MobileFlowSetup.BuildSettingsPanel`. Para refazer tudo: **Gasoline > Fluxo mobile > Recriar as opções e instalar no menu e nas fases**.
-- **Dados:** `Gameplay/GameSettings.cs` (`PlayerPrefs` `gasoline.autoThrottle`, `gasoline.steering`, `gasoline.jump` e `gasoline.jumpPush`). Valem na hora.
+- **Dados:** `Gameplay/GameSettings.cs` (`PlayerPrefs` `gasoline.autoThrottle`, `gasoline.steering`, `gasoline.jump`, `gasoline.jumpPush` e `gasoline.motionBlur`). Valem na hora.
   Padrão: automática, sensibilidade 3, altura e impulso do pulo no NORMAL.
 - **Regras:** `Gameplay/DriveInput.cs`, usado só pelo `LocalPlayerInputProvider`. A IA e as cenas antigas não mudam.
 - **Aceleração automática:** toque em DRIFT virando derrapa; segurar mais de 0,35 s freia e, parado, dá ré. No teclado, Espaço faz o mesmo e S freia.
@@ -556,6 +556,21 @@ decoração.**
   ficam mais suaves de 10 a 45 m/s. Devagar e em drift a resposta é direta. **5** é a resposta original (8 direções, volante cheio).
 - **Medido a 160 km/h, dedo a 60 unidades por 0,4 s:** sensibilidade 5 vira 35° e entra em drift; 3 vira 8°; 1 vira 4°.
 - **Teste em Play:** `DriveOptionsProbe.Run(pasta)`, com a corrida carregada (~30 s).
+
+### Motion blur da câmera
+
+- Opção MOTION BLUR (LIGADO/DESLIGADO) no mesmo painel: `GameSettings.MotionBlur`, `PlayerPrefs` `gasoline.motionBlur`, padrão ligado.
+- `FX/CameraBlur.cs` + `Art/FX/Shaders/Resources/CameraBlur.shader`: efeito do PPv2 numa passada, 5 amostras no Médio e 9 no Alto, sem
+  textura de profundidade nem de movimento. A distância vem de um corredor imaginário (chão, paredes, teto).
+- O carro do jogador e a pista à frente ficam nítidos; o borrão cresce para as bordas. Não depende do FPS e zera em corte de câmera.
+- Quem liga é o `PostFXQuality`, numa cópia do perfil (nada nas cenas). Desligado na qualidade Baixa e com "reduzir movimento".
+- **Ajustar:** `shutter` (força) e `maxLength` (tamanho máximo) em `CameraBlur.cs`.
+- **Teste sem abrir a janela da Unity:** `BlurProbe.Batch` (comando no topo do arquivo) grava fotos com e sem, e a tela de opções.
+
+### Ícone do app
+
+- `ArtSource/Icone/icone.py` (Blender) gera parede e carro; `monta.ps1` junta e faz a folha de conferência. Copiar os PNGs para
+  `Assets/Textures/Icone` e rodar **Gasoline > Fluxo mobile > Aplicar o ícone do app**.
 
 ---
 
