@@ -12,6 +12,23 @@ def H(s):
     s=s.lstrip('#');return tuple(int(s[i:i+2],16)/255 for i in(0,2,4))
 def mix(a,b,t):t=max(0,min(1,t));return tuple(a[i]+(b[i]-a[i])*t for i in range(3))
 def mul(a,k):return tuple(x*k for x in a)
+# Acabamento fino: perfis e canos ganham curvas de verdade e mais lados. Liga com fino(1); pecas pequenas repetidas ficam com 0.
+HQ=0
+def fino(v):
+    global HQ;HQ=v
+def _soft(P,it=2,mx=.30,keep=22):
+    """Corta quinas (Chaikin): curva suave que nunca passa do contorno. Quinas acima de `keep` graus so perdem a ponta."""
+    P=[tuple(p) for p in P]
+    for _ in range(it):
+        o=[P[0]]
+        for i in range(1,len(P)-1):
+            a,b,c=Vector(P[i-1]),Vector(P[i]),Vector(P[i+1]);d,e=b-a,c-b
+            if d.length<1e-5 or e.length<1e-5:o.append(P[i]);continue
+            g=math.degrees(d.angle(e))
+            if g<11:o.append(P[i]);continue
+            q=mx if g<75 else mx*.45;o+=[tuple(b-d*q),tuple(b+e*q)]
+        P=o+[P[-1]]
+    return P
 class K:
     def __init__(s,name,ground=True,ao=.62):s.n=name;s.v=[];s.f=[];s.c=[];s.u=[];s.g=ground;s.ao=ao;s.seg=2
     def add(s,vs,fs,col,M=None,sway=0,emit=0):
@@ -35,12 +52,24 @@ class K:
         T=Matrix.Translation(c)@Matrix.Rotation(rot[2],4,'Z')@Matrix.Rotation(rot[1],4,'Y')@Matrix.Rotation(rot[0],4,'X')
         s.bm(b,col,(M@T) if M is not None else T,**k)
     def blob(s,c,r,col,sub=2,amp=.12,fr=.8,flat=None,M=None,**k):
+        if HQ and sub<4 and (max(r) if hasattr(r,'__len__') else r)>1.3:sub+=1
         b=bmesh.new();bmesh.ops.create_icosphere(b,subdivisions=sub,radius=1);r=(r,)*3 if not hasattr(r,'__len__') else r
         for v in b.verts:
             d=1+noise.noise(v.co*fr*2+Vector(c))*amp*2;v.co=Vector((v.co.x*r[0],v.co.y*r[1],v.co.z*r[2]))*d
             if flat is not None and v.co.z<flat:v.co.z=flat
         T=Matrix.Translation(c);s.bm(b,col,(M@T) if M is not None else T,**k)
     def tube(s,pts,rad,col,n=8,cap=True,M=None,**k):
+        if HQ and len(pts)>2:
+            L=[0]
+            for i in range(1,len(pts)):L.append(L[-1]+(Vector(pts[i])-Vector(pts[i-1])).length)
+            q=_soft([tuple(p) for p in pts],2 if len(pts)<9 else 1);l=0;rr=[]
+            for i,p in enumerate(q):
+                if i:l+=(Vector(p)-Vector(q[i-1])).length
+                if hasattr(rad,'__len__'):
+                    t=i/(len(q)-1)*L[-1] if 0 else min(L[-1],l*1.0);j=max(0,min(len(L)-2,next((h for h in range(len(L)-1) if L[h+1]>=t),len(L)-2)));f=max(0,min(1,(t-L[j])/max(1e-5,L[j+1]-L[j])));rr.append(rad[j]+(rad[j+1]-rad[j])*f)
+            if rr:rr[-1]=rad[-1];rad=rr
+            pts=q
+        if HQ and n>6 and (max(rad) if hasattr(rad,'__len__') else rad)>.45:n=min(20,n+5)
         pts=[Vector(p) for p in pts];vs=[];fs=[]
         ref=Vector((0,1,0)) if abs((pts[-1]-pts[0]).normalized().y)<.9 else Vector((1,0,0))
         for i,p in enumerate(pts):
@@ -51,6 +80,8 @@ class K:
         if cap:fs.append(tuple(range(n))[::-1]);fs.append(tuple((len(pts)-1)*n+j for j in range(n)))
         s.add(vs,fs,col,M,**k)
     def lathe(s,prof,col,n=12,c=(0,0,0),M=None,a0=0,a1=2*math.pi,**k):
+        if HQ and n>7:
+            prof=_soft(prof,2,.26) if len(prof)>2 else prof;n=min(34,int(n*(1.45 if max(r for r,z in prof)>2 else 1.15)))
         full=abs(a1-a0-2*math.pi)<1e-4;m=n if full else n+1;vs=[];fs=[]
         for r,z in prof:
             for j in range(m):q=a0+(a1-a0)*j/n;vs.append((c[0]+r*math.cos(q),c[1]+r*math.sin(q),c[2]+z))
@@ -95,7 +126,8 @@ class K:
 grad=lambda a,b,p=1:(lambda v,t:mix(a,b,t**p))
 _F={}
 def _font(f):
-    if f not in _F:_F[f]=bpy.data.fonts.load('C:/Windows/Fonts/'+f)
+    if f not in _F:
+        w='C:/Windows/Fonts/'+f;_F[f]=bpy.data.fonts.load(w if os.path.exists(w) else '/System/Library/Fonts/Supplemental/Arial Black.ttf')      # PC ou Mac
     return _F[f]
 def text(k,s,size,c,col,depth=.3,M=None,font='ariblk.ttf',width=None,**kw):
     """Letra em relevo, de pe, virada para -Y, centrada em c. width = largura maxima."""
@@ -124,7 +156,7 @@ def smile(k,c,w,h,r,col,M=None,n=7,open_=None):
 def finish(prefix,OUT,BL,PREV,groups,note):
     bpy.context.scene['nota']=note
     bpy.ops.wm.save_as_mainfile(filepath=BL);bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.export_scene.fbx(filepath=OUT,use_selection=True,axis_forward='-Z',axis_up='Y',bake_space_transform=True,apply_scale_options='FBX_SCALE_ALL',colors_type='LINEAR',mesh_smooth_type='OFF',add_leaf_bones=False,bake_anim=False)
+    bpy.ops.export_scene.fbx(filepath=OUT,use_selection=True,axis_forward='-Z',axis_up='Y',bake_space_transform=True,apply_scale_options='FBX_SCALE_ALL',colors_type='LINEAR',mesh_smooth_type='OFF',use_mesh_modifiers=False,add_leaf_bones=False,bake_anim=False)
     objs=[o for o in bpy.data.objects if o.name.startswith(prefix)]
     print('KIT','; '.join('%s %d'%(o.name[len(prefix):],sum(len(p.vertices)-2 for p in o.data.polygons)) for o in objs))
     if not PREV:return
@@ -134,7 +166,7 @@ def finish(prefix,OUT,BL,PREV,groups,note):
     s.render.engine='CYCLES';s.cycles.samples=6;s.cycles.device='CPU';s.render.resolution_x=1300;s.render.resolution_y=640;s.view_settings.view_transform='Standard'
     # cada peca vira uma celula do mesmo tamanho: normaliza a escala para comparar o desenho
     used=set();groups=[[prefix+n for n in g] for g in groups];rest=[o.name for o in objs if not any(o.name in g for g in groups)]
-    for i in range(0,len(rest),18):groups.append(rest[i:i+18])
+    for i in range(0,0 if len(groups)==1 else len(rest),18):groups.append(rest[i:i+18])
     for gi,g in enumerate(groups):
         cols=6 if len(g)>8 else 4;rows=math.ceil(len(g)/cols)
         for o in objs:o.hide_render=o.name not in g

@@ -12,9 +12,9 @@ namespace Gasoline.UI
         public GameObject pauseButton;
         public GameObject panel;
 
-        private bool _over;
+        private bool _over, _paused;
 
-        public bool Paused { get { return panel.activeSelf; } }
+        public bool Paused { get { return _paused; } }
 
         private void OnEnable()
         {
@@ -24,12 +24,23 @@ namespace Gasoline.UI
         private void OnDisable()
         {
             RaceSignals.PhaseChanged -= OnPhaseChanged;
-            SetPaused(false);
+            // a cena está fechando: só devolve o tempo e o som
+            _paused = false;
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
 
         private void Start()
         {
             SetPaused(false);
+            if (!Tournament.Racing) return;
+            // no torneio não se repete corrida; sair guarda o que já foi pontuado
+            RectTransform restart = (RectTransform)panel.transform.Find("Bt_Restart"), stages = (RectTransform)panel.transform.Find("Bt_Stages"),
+                          menu = (RectTransform)panel.transform.Find("Bt_Menu");
+            restart.gameObject.SetActive(false);
+            menu.anchoredPosition = stages.anchoredPosition;
+            stages.anchoredPosition = restart.anchoredPosition;
+            stages.GetComponentInChildren<TMPro.TextMeshProUGUI>().text = "SAIR DO TORNEIO";
         }
 
         private void Update()
@@ -57,7 +68,9 @@ namespace Gasoline.UI
 
         private void SetPaused(bool paused)
         {
-            if (panel != null) panel.SetActive(paused);
+            if (panel != null && paused && !_paused) UIMotion.OpenPanel(panel);
+            else if (panel != null && !paused) UIMotion.ClosePanel(panel);   // o jogo volta já; só a imagem demora um instante
+            _paused = paused;
             if (pauseButton != null) pauseButton.SetActive(!paused && !_over);
             Time.timeScale = paused ? 0f : 1f;
             AudioListener.pause = paused;

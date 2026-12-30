@@ -16,11 +16,18 @@ public class CarrouselItem : MonoBehaviour
 
     internal Item itemConfig;
 
+    private RectTransform _point;   // lugar da faixa em que este item está
     private Vector3 targetPosition;
     private Quaternion targetRotation;
     private Vector3 targetScale;
 
     private RectTransform localRectTransform;
+    private CanvasGroup _group;
+    private GameObject _frame;
+    private float _alpha = 1f;
+
+    private const float Edge = 2.2f;   // o item é desenhado pequeno e ampliado 3,3 vezes
+    private static readonly Color Gold = new Color(1f, 0.714f, 0.153f);
 
     #endregion
 
@@ -32,7 +39,7 @@ public class CarrouselItem : MonoBehaviour
         if (localRectTransform != null) return;
         localRectTransform = GetComponent<RectTransform>();
 
-        targetPosition = transform.position;
+        targetPosition = transform.localPosition;
         targetRotation = transform.rotation;
         targetScale = transform.localScale;
     }
@@ -40,8 +47,12 @@ public class CarrouselItem : MonoBehaviour
     private void Update()
     {
 
-        localRectTransform.position = Vector3.Lerp(transform.position, targetPosition, Time.deltaTime * 10);
-        localRectTransform.localScale = Vector3.Lerp(transform.localScale, targetScale, Time.deltaTime * 10);
+        // posição local: em pontos da tela, continua certa se a tela girar ou mudar de tamanho
+        if (_point != null) targetPosition = _point.localPosition;
+        float k = 1f - Mathf.Exp(-14f * Gasoline.UI.UIMotion.Delta);
+        localRectTransform.localPosition = Vector3.Lerp(localRectTransform.localPosition, targetPosition, k);
+        localRectTransform.localScale = Vector3.Lerp(localRectTransform.localScale, targetScale, k);
+        if (_group != null) _group.alpha = Mathf.Lerp(_group.alpha, _alpha, k);
     }
 
     #endregion
@@ -74,16 +85,59 @@ public class CarrouselItem : MonoBehaviour
     internal void manipulateItem(RectTransform _transform, bool _interpolation = true)
     {
         if (localRectTransform == null) localRectTransform = GetComponent<RectTransform>();
-        targetPosition = _transform.position;
+        _point = _transform;
+        targetPosition = _transform.localPosition;
         localRectTransform.rotation = _transform.rotation;
         targetScale = _transform.localScale;
 
         if (_interpolation)
             return;
 
-        localRectTransform.position = _transform.position;
+        localRectTransform.localPosition = _transform.localPosition;
         localRectTransform.rotation = _transform.rotation;
         localRectTransform.localScale = _transform.localScale;
+    }
+
+    /// <summary>O do meio ganha moldura e fica aceso; os vizinhos ficam apagados.</summary>
+    internal void Highlight(bool on, bool now)
+    {
+        if (_group == null) _group = Gasoline.UI.UIMotion.Group(gameObject);
+        _alpha = on ? 1f : 0.45f;
+        if (now) _group.alpha = _alpha;
+        if (_frame == null && on) MakeFrame();
+        if (_frame != null) _frame.SetActive(on);
+        // cresce de novo a cada escolha: é o que diz "é este"
+        if (on && !now) Pulse();
+    }
+
+    /// <summary>Encolhe um pouco; o próprio movimento do item leva de volta ao tamanho dele.</summary>
+    internal void Pulse(float from = 0.72f)
+    {
+        if (localRectTransform == null) localRectTransform = GetComponent<RectTransform>();
+        localRectTransform.localScale = targetScale * from;
+    }
+
+    private void MakeFrame()
+    {
+        _frame = new GameObject("Moldura", typeof(RectTransform));
+        RectTransform root = (RectTransform)_frame.transform;
+        root.SetParent(transform, false);
+        root.anchorMin = Vector2.zero;
+        root.anchorMax = Vector2.one;
+        root.offsetMin = root.offsetMax = Vector2.zero;
+        for (int i = 0; i < 4; i++)
+        {
+            RectTransform r = (RectTransform)new GameObject("Lado", typeof(RectTransform)).transform;
+            r.SetParent(root, false);
+            bool upright = i < 2;
+            float side = i % 2;
+            r.anchorMin = upright ? new Vector2(side, 0f) : new Vector2(0f, side);
+            r.anchorMax = upright ? new Vector2(side, 1f) : new Vector2(1f, side);
+            r.sizeDelta = new Vector2(Edge, Edge);
+            Image line = r.gameObject.AddComponent<Image>();
+            line.color = Gold;
+            line.raycastTarget = false;
+        }
     }
 
     internal void ChooseItem()

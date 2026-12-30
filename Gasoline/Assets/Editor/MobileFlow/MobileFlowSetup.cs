@@ -189,10 +189,10 @@ namespace Gasoline.EditorTools
             plate.gameObject.AddComponent<CoinsLabel>().label = CoinRow(plate, 64f);
 
             foreach (CarrouselComponent c in ui.GetComponentsInChildren<CarrouselComponent>(true))
-                if (new SerializedObject(c).FindProperty("isStore").boolValue || c.name == "SubCanvas_Carrousel_Carro") AddBuyButton(c);
+                if (c.name != "SubCanvas_Color_Carrousel") AddBuyButton(c);   // as cores são grátis
         }
 
-        private static void AddBuyButton(CarrouselComponent c)
+        internal static void AddBuyButton(CarrouselComponent c)
         {
             Transform old = c.transform.Find("Bt_Buy");
             if (old != null) Object.DestroyImmediate(old.gameObject);
@@ -295,34 +295,40 @@ namespace Gasoline.EditorTools
             s.dark = Dark;
 
             Vector2 mid = new Vector2(0.5f, 0.5f);
-            Img(Rect(root, "Card", mid, new Vector2(0f, 8f), new Vector2(1620f, 676f)), null, WithAlpha(Dark, 0.95f), false);
-            Header(Rect(root, "Header", mid, new Vector2(0f, 420f), new Vector2(640f, 110f)), "OPÇÕES", 70f);
+            Img(Rect(root, "Card", mid, new Vector2(0f, 6f), new Vector2(1620f, 732f)), null, WithAlpha(Dark, 0.95f), false);
+            Header(Rect(root, "Header", mid, new Vector2(0f, 420f), new Vector2(520f, 84f)), "OPÇÕES", 58f);
 
-            Label(Rect(root, "ThrottleTitle", mid, new Vector2(-395f, 308f), new Vector2(740f, 56f)), "ACELERAÇÃO", 46f, TextAlignmentOptions.Center);
-            RectTransform auto = Rect(root, "Bt_Auto", mid, new Vector2(-579.5f, 228f), new Vector2(359f, 94f));
+            // tudo cabe em 940 de altura: é o que sobra do Canvas num celular 21:9
+            const float left = -395f, right = 395f, row1 = 340f, row2 = 158f, row3 = -24f, row4 = -206f;
+            Label(Rect(root, "ThrottleTitle", mid, new Vector2(left, row1), new Vector2(740f, 56f)), "ACELERAÇÃO", 44f, TextAlignmentOptions.Center);
+            RectTransform auto = Rect(root, "Bt_Auto", mid, new Vector2(-579.5f, row1 - 66f), new Vector2(359f, 86f));
             UnityEventTools.AddPersistentListener(TextButton(auto, "AUTOMÁTICA", 46f, true).onClick, s.SetAuto);
-            RectTransform manual = Rect(root, "Bt_Manual", mid, new Vector2(-210.5f, 228f), new Vector2(359f, 94f));
+            RectTransform manual = Rect(root, "Bt_Manual", mid, new Vector2(-210.5f, row1 - 66f), new Vector2(359f, 86f));
             UnityEventTools.AddPersistentListener(TextButton(manual, "MANUAL", 46f, false).onClick, s.SetManual);
             s.autoFace = auto.GetComponent<Image>();
             s.manualFace = manual.GetComponent<Image>();
             s.autoLabel = auto.GetComponentInChildren<TextMeshProUGUI>();
             s.manualLabel = manual.GetComponentInChildren<TextMeshProUGUI>();
-            s.throttleHint = Label(Rect(root, "ThrottleHint", mid, new Vector2(-395f, 154f), new Vector2(760f, 48f)), "", 34f, TextAlignmentOptions.Center);
-            s.blurHint = Choice(root, "Blur", 395f, 308f, "MOTION BLUR", new[] { "LIGADO", "DESLIGADO" }, s.SetBlur, out s.blurFaces, out s.blurLabels);
+            s.throttleHint = Label(Rect(root, "ThrottleHint", mid, new Vector2(left, row1 - 126f), new Vector2(760f, 44f)), "", 32f, TextAlignmentOptions.Center);
+            s.blurHint = Choice(root, "Blur", right, row1, "MOTION BLUR", new[] { "LIGADO", "DESLIGADO" }, s.SetBlur, out s.blurFaces, out s.blurLabels);
 
-            Label(Rect(root, "SteeringTitle", mid, new Vector2(0f, 86f), new Vector2(1240f, 56f)), "SENSIBILIDADE DA DIREÇÃO", 46f, TextAlignmentOptions.Center);
-            StepButton(root, "Bt_Softer", new Vector2(-440f, 6f), false, s.Softer);
-            StepButton(root, "Bt_Sharper", new Vector2(440f, 6f), true, s.Sharper);
+            Label(Rect(root, "SteeringTitle", mid, new Vector2(left, row2), new Vector2(740f, 56f)), "SENSIBILIDADE DA DIREÇÃO", 44f, TextAlignmentOptions.Center);
+            StepButton(root, "Bt_Softer", new Vector2(left - 309f, row2 - 66f), false, s.Softer);
+            StepButton(root, "Bt_Sharper", new Vector2(left + 309f, row2 - 66f), true, s.Sharper);
             s.steps = new Image[GameSettings.MaxSteering];
             for (int i = 0; i < s.steps.Length; i++)
-                s.steps[i] = Img(Rect(root, "Step" + (i + 1), mid, new Vector2((i - (s.steps.Length - 1) * 0.5f) * 130f, 6f), new Vector2(110f, 52f)), null, Cream, false);
-            s.steeringHint = Label(Rect(root, "SteeringHint", mid, new Vector2(0f, -68f), new Vector2(1300f, 48f)), "", 36f, TextAlignmentOptions.Center);
+                s.steps[i] = Img(Rect(root, "Step" + (i + 1), mid, new Vector2(left + (i - (s.steps.Length - 1) * 0.5f) * 94f, row2 - 66f), new Vector2(80f, 50f)), null, Cream, false);
+            s.steeringHint = Label(Rect(root, "SteeringHint", mid, new Vector2(left, row2 - 126f), new Vector2(760f, 44f)), "", 32f, TextAlignmentOptions.Center);
+            s.edgeHint = Choice(root, "Edge", right, row2, "FREIO NA BEIRADA", new[] { "SEM", "NORMAL", "FORTE" }, s.SetEdge, out s.edgeFaces, out s.edgeLabels);
 
-            s.jumpHint = Choice(root, "Jump", -395f, -136f, "ALTURA DO PULO", new[] { "BAIXO", "NORMAL", "ALTO" }, s.SetJump, out s.jumpFaces, out s.jumpLabels);
-            s.pushHint = Choice(root, "Push", 395f, -136f, "IMPULSO DO PULO", new[] { "SEM", "NORMAL", "FORTE" }, s.SetPush, out s.pushFaces, out s.pushLabels);
+            s.jumpHint = Choice(root, "Jump", left, row3, "ALTURA DO PULO", new[] { "BAIXO", "NORMAL", "ALTO" }, s.SetJump, out s.jumpFaces, out s.jumpLabels);
+            s.pushHint = Choice(root, "Push", right, row3, "IMPULSO DO PULO", new[] { "SEM", "NORMAL", "FORTE" }, s.SetPush, out s.pushFaces, out s.pushLabels);
+
+            s.resetHint = Choice(root, "Reset", left, row4, "VOLTAR À PISTA SOZINHO", new[] { "0,6 S", "1 S", "2 S" }, s.SetReset, out s.resetFaces, out s.resetLabels);
+            AddQuality(root, s, right, row4);
 
             UnityEventTools.AddPersistentListener(
-                TextButton(Rect(root, "Bt_Close", mid, new Vector2(0f, -412f), new Vector2(520f, 120f)), "VOLTAR", 58f, true).onClick, s.Close);
+                TextButton(Rect(root, "Bt_Close", mid, new Vector2(0f, -420f), new Vector2(520f, 88f)), "VOLTAR", 52f, true).onClick, s.Close);
 
             go.SetActive(false);
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, SettingsPath);
@@ -330,28 +336,61 @@ namespace Gasoline.EditorTools
             return prefab;
         }
 
+        /// <summary>Qualidade na última linha, à direita, e o contador de quadros ao lado do título.</summary>
+        private static void AddQuality(Transform root, SettingsPanel s, float x, float y)
+        {
+            s.qualityHint = Choice(root, "Quality", x, y, "QUALIDADE", new[] { "AUTO", "BAIXA", "MÉDIA", "ALTA" }, s.SetQuality, out s.qualityFaces, out s.qualityLabels);
+            RectTransform fps = Rect(root, "Bt_Fps", new Vector2(0.5f, 0.5f), new Vector2(620f, 424f), new Vector2(380f, 76f));
+            UnityEventTools.AddPersistentListener(TextButton(fps, "VER QUADROS", 38f, false).onClick, s.ToggleFps);
+            s.fpsFace = fps.GetComponent<Image>();
+            s.fpsLabel = fps.GetComponentInChildren<TextMeshProUGUI>();
+        }
+
+        /// <summary>
+        /// Acrescenta a qualidade no prefab que já existe, sem abrir cena: menu e fases usam o mesmo prefab.
+        /// Unity -batchmode -quit -projectPath . -executeMethod Gasoline.EditorTools.MobileFlowSetup.PatchQualityOption
+        /// </summary>
+        [MenuItem("Gasoline/Fluxo mobile/Instalar a qualidade nas opções", false, 88)]
+        public static void PatchQualityOption()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(SettingsPath);
+            const float left = -395f, right = 395f;
+            foreach (string n in new[] { "QualityTitle", "QualityHint", "Bt_Quality1", "Bt_Quality2", "Bt_Quality3", "Bt_Quality4", "Bt_Fps" })
+            {
+                Transform old = root.transform.Find(n);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            }
+            RectTransform title = (RectTransform)root.transform.Find("ResetTitle");
+            float move = left - title.anchoredPosition.x;
+            foreach (string n in new[] { "ResetTitle", "ResetHint", "Bt_Reset1", "Bt_Reset2", "Bt_Reset3" })
+                ((RectTransform)root.transform.Find(n)).anchoredPosition += new Vector2(move, 0f);
+            AddQuality(root.transform, root.GetComponent<SettingsPanel>(), right, title.anchoredPosition.y);
+            PrefabUtility.SaveAsPrefabAsset(root, SettingsPath);
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+
         /// <summary>Meia linha das opções: título, dois ou três botões e a dica embaixo, que é o que devolve.</summary>
         private static TextMeshProUGUI Choice(Transform root, string id, float x, float y, string title, string[] names, UnityAction<int> action,
             out Image[] faces, out TextMeshProUGUI[] labels)
         {
             Vector2 mid = new Vector2(0.5f, 0.5f);
-            Label(Rect(root, id + "Title", mid, new Vector2(x, y), new Vector2(740f, 56f)), title, 46f, TextAlignmentOptions.Center);
+            Label(Rect(root, id + "Title", mid, new Vector2(x, y), new Vector2(740f, 56f)), title, 44f, TextAlignmentOptions.Center);
             faces = new Image[names.Length];
             labels = new TextMeshProUGUI[names.Length];
             float step = 738f / names.Length;
             for (int i = 0; i < names.Length; i++)
             {
-                RectTransform r = Rect(root, "Bt_" + id + (i + 1), mid, new Vector2(x + (i - (names.Length - 1) * 0.5f) * step, y - 80f), new Vector2(step - 10f, 94f));
+                RectTransform r = Rect(root, "Bt_" + id + (i + 1), mid, new Vector2(x + (i - (names.Length - 1) * 0.5f) * step, y - 66f), new Vector2(step - 10f, 86f));
                 UnityEventTools.AddIntPersistentListener(TextButton(r, names[i], 46f, false).onClick, action, i + 1);
                 faces[i] = r.GetComponent<Image>();
                 labels[i] = r.GetComponentInChildren<TextMeshProUGUI>();
             }
-            return Label(Rect(root, id + "Hint", mid, new Vector2(x, y - 154f), new Vector2(760f, 48f)), "", 34f, TextAlignmentOptions.Center);
+            return Label(Rect(root, id + "Hint", mid, new Vector2(x, y - 126f), new Vector2(760f, 44f)), "", 32f, TextAlignmentOptions.Center);
         }
 
         private static void StepButton(Transform parent, string name, Vector2 at, bool plus, UnityAction action)
         {
-            RectTransform r = Rect(parent, name, new Vector2(0.5f, 0.5f), at, new Vector2(150f, 100f));
+            RectTransform r = Rect(parent, name, new Vector2(0.5f, 0.5f), at, new Vector2(120f, 90f));
             Image face = Img(r, Trapezoid(), Raised, true);
             face.pixelsPerUnitMultiplier = 2.4f;
             face.raycastPadding = Vector4.one * -15f;
@@ -423,6 +462,7 @@ namespace Gasoline.EditorTools
             safe.gameObject.AddComponent<SafeAreaFitter>();
             Button open = TextButton(Rect(safe, "Bt_Options", Vector2.one, new Vector2(-60f, -60f), new Vector2(330f, 120f)), "OPÇÕES", 50f, false);
             UnityEventTools.AddPersistentListener(open.onClick, AddSettings(root).Open);
+            go.AddComponent<MenuScreen>().options = (RectTransform)open.transform;
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }
@@ -563,9 +603,263 @@ namespace Gasoline.EditorTools
 
             screen.previousArrow = Arrow(safe, "Left_Arrow", new Vector2(1f, 0.5f), new Vector2(-1130f, 0f), -1f, screen.Previous);
             screen.nextArrow = Arrow(safe, "Right_Arrow", new Vector2(1f, 0.5f), new Vector2(-70f, 0f), 1f, screen.Next);
-            screen.pageText = Label(Rect(safe, "Page", new Vector2(1f, 1f), new Vector2(-70f, -70f), new Vector2(200f, 60f)), "", 50f, TextAlignmentOptions.Right);
+            AddPagePlate(screen, safe);
 
+            AddTournament(screen, safe);
+            AddRankingButton(screen, safe);
             EditorSceneManager.SaveScene(scene, StageSelectPath);
+        }
+
+        /// <summary>Contador de fases numa placa: solto sobre a foto da pista não dava para ler.</summary>
+        private static void AddPagePlate(StageSelectScreen screen, Transform safe)
+        {
+            foreach (string name in new[] { "Page", "PagePlate" })
+                if (safe.Find(name) != null) Object.DestroyImmediate(safe.Find(name).gameObject);
+            RectTransform plate = Rect(safe, "PagePlate", Vector2.one, new Vector2(-60f, -45f), new Vector2(220f, 120f));
+            Img(plate, Trapezoid(), Dark, false).pixelsPerUnitMultiplier = 1.6f;
+            screen.pageText = Label(Stretch(plate, "Page"), "", 50f, TextAlignmentOptions.Center);
+            EditorUtility.SetDirty(screen);
+        }
+
+        /// <summary>
+        /// Ajustes da revisão de interface nas cenas já montadas (menu, garagem e escolha de fase) e a letra do HUD.
+        /// Unity -batchmode -projectPath . -executeMethod Gasoline.EditorTools.MobileFlowSetup.PatchMotion -quit
+        /// </summary>
+        [MenuItem("Gasoline/Fluxo mobile/Aplicar os ajustes de animação nas telas", false, 87)]
+        public static void PatchMotion()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildHudMaterial();
+            PatchMenu();
+            Scene menu = EditorSceneManager.OpenScene("Assets/Scenes/Menu.unity");
+            GameObject options = Find(menu, "Options").gameObject;
+            MenuScreen m = options.GetComponent<MenuScreen>();
+            if (m == null) m = options.AddComponent<MenuScreen>();
+            m.options = (RectTransform)options.transform.Find("SafeArea/Bt_Options");
+            EditorSceneManager.MarkSceneDirty(menu);
+            EditorSceneManager.SaveScene(menu);
+
+            Scene garage = EditorSceneManager.OpenScene("Assets/Scenes/Garage.unity");
+            SerializedObject stages = new SerializedObject(Find(garage, "GarageStageManager").GetComponent<ObjectProfileController>());
+            stages.FindProperty("fadeBetween").boolValue = true;
+            stages.ApplyModifiedPropertiesWithoutUndo();
+            Transform ui = Find(garage, "UI");
+            foreach (string stage in new[] { "OficinaUI", "VendedorUI" }) AddMarker(ui.Find(stage + "/Horizontal_Menu"));
+            foreach (Image arrow in ui.GetComponentsInChildren<Image>(true))
+                if (arrow.name == "Right_Arrow" || arrow.name == "Left_Arrow") { arrow.color = Cream; EditorUtility.SetDirty(arrow); }
+            // sete categorias encostavam na borda de baixo nas telas mais compridas
+            RectTransform icons = (RectTransform)ui.Find("OficinaUI/Horizontal_Menu");
+            icons.anchoredPosition = new Vector2(icons.anchoredPosition.x, 130f);
+            // as barrinhas da loja ficavam na frente do vendedor: mesmo lugar das da oficina
+            ((RectTransform)ui.Find("VendedorUI/StatsPanel")).anchoredPosition = ((RectTransform)ui.Find("OficinaUI/StatsPanel")).anchoredPosition;
+            EditorSceneManager.MarkSceneDirty(garage);
+            EditorSceneManager.SaveScene(garage);
+
+            Scene select = EditorSceneManager.OpenScene(StageSelectPath);
+            StageSelectScreen screen = Object.FindFirstObjectByType<StageSelectScreen>();
+            AddPagePlate(screen, screen.transform.Find("SafeArea"));
+            EditorSceneManager.MarkSceneDirty(select);
+            EditorSceneManager.SaveScene(select);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Barra dourada ao lado do ícone da categoria aberta. O lugar sai do ícone, com o jogo rodando.</summary>
+        private static void AddMarker(Transform menu)
+        {
+            Transform old = menu.Find("Marcador");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            RectTransform r = Rect(menu, "Marcador", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10f, 100f));
+            Img(r, null, new Color(1f, 0.714f, 0.153f), false);
+            SerializedObject so = new SerializedObject(menu.GetComponent<ObjectProfileController>());
+            so.FindProperty("marker").objectReferenceValue = r;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Letra do menu com contorno escuro, para o HUD. Em Resources: a corrida troca a letra ao abrir.</summary>
+        private static void BuildHudMaterial()
+        {
+            const string path = "Assets/Resources/HudText.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+            Material m = new Material(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath).material);
+            m.name = "HudText";
+            m.shader = Shader.Find("TextMeshPro/Mobile/Distance Field");
+            m.EnableKeyword("OUTLINE_ON");
+            m.SetColor("_OutlineColor", new Color(0.008f, 0.043f, 0.063f, 1f));
+            m.SetFloat("_OutlineWidth", 0.22f);
+            m.SetFloat("_FaceDilate", 0.12f);
+            AssetDatabase.CreateAsset(m, path);
+        }
+
+        [MenuItem("Gasoline/Fluxo mobile/Instalar o torneio na escolha de fase", false, 85)]
+        public static void InstallTournament()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Scene scene = EditorSceneManager.OpenScene(StageSelectPath);
+            StageSelectScreen screen = Object.FindFirstObjectByType<StageSelectScreen>();
+            AddTournament(screen, screen.transform.Find("SafeArea"));
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        [MenuItem("Gasoline/Fluxo mobile/Recriar o ranking e o botão dele na escolha de fase", false, 86)]
+        public static void InstallRanking()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildRanking();
+            Scene scene = EditorSceneManager.OpenScene(StageSelectPath);
+            StageSelectScreen screen = Object.FindFirstObjectByType<StageSelectScreen>();
+            AddRankingButton(screen, screen.transform.Find("SafeArea"));
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        private static void AddRankingButton(StageSelectScreen screen, Transform safe)
+        {
+            Transform old = safe.Find("Bt_Ranking");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            Button b = TextButton(Rect(safe, "Bt_Ranking", Vector2.one, new Vector2(-290f, -45f), new Vector2(360f, 120f)), "RANKING", 50f, false);
+            UnityEventTools.AddPersistentListener(b.onClick, screen.OpenRanking);
+        }
+
+        /// <summary>A estrela das batidas como figura de texto, para usar com RankingView.Star.</summary>
+        public static void BuildStar()
+        {
+            const string path = "Assets/Resources/Sprite Assets/Estrela.asset";
+            if (AssetDatabase.LoadAssetAtPath<TMP_SpriteAsset>(path) != null) return;
+            if (!AssetDatabase.IsValidFolder("Assets/Resources/Sprite Assets")) AssetDatabase.CreateFolder("Assets/Resources", "Sprite Assets");
+            Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/FX/FX_Star.png");
+            TMP_SpriteAsset star = ScriptableObject.CreateInstance<TMP_SpriteAsset>();
+            AssetDatabase.CreateAsset(star, path);
+            Material mat = new Material(Shader.Find("TextMeshPro/Sprite")) { name = "Estrela Material", mainTexture = tex };
+            AssetDatabase.AddObjectToAsset(mat, star);
+            star.spriteSheet = tex;
+            star.material = mat;
+            // a versão tem que existir antes das tabelas: sem ela o TMP acha que é um arquivo antigo e apaga tudo
+            SerializedObject so = new SerializedObject(star);
+            so.FindProperty("m_Version").stringValue = "1.1.0";
+            so.FindProperty("m_FaceInfo.m_PointSize").floatValue = 128f;
+            so.FindProperty("m_FaceInfo.m_Scale").floatValue = 1f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            // só o desenho, sem a margem da textura; a linha de base passa pelos pés da estrela
+            var glyph = new TMP_SpriteGlyph(0, new UnityEngine.TextCore.GlyphMetrics(100f, 100f, 2f, 94f, 104f),
+                new UnityEngine.TextCore.GlyphRect(14, 14, 100, 100), 1f, 0);
+            star.spriteGlyphTable.Add(glyph);
+            star.spriteCharacterTable.Add(new TMP_SpriteCharacter(0x2605, star, glyph) { name = "Estrela" });
+            star.UpdateLookupTables();
+            EditorUtility.SetDirty(star);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Prefab do ranking: placa do resultado e painel. Cabe nas duas escalas de tela (menu e corrida).</summary>
+        public static void BuildRanking()
+        {
+            BuildStar();
+            GameObject go = new GameObject("Ranking");
+            RectTransform root = go.AddComponent<RectTransform>();
+            root.anchorMin = Vector2.zero;
+            root.anchorMax = Vector2.one;
+            root.offsetMin = root.offsetMax = Vector2.zero;
+            RankingView v = go.AddComponent<RankingView>();
+            v.on = Cream;
+            v.off = Raised;
+            v.dark = Dark;
+            Vector2 mid = new Vector2(0.5f, 0.5f);
+
+            // do outro lado do título, no lugar simétrico ao das moedas
+            RectTransform plate = Rect(root, "Plate", mid, new Vector2(-620f, 400f), new Vector2(400f, 150f));
+            v.plate = plate.gameObject;
+            Button open = TextButton(plate, "", 42f, false);
+            v.plateText = open.GetComponentInChildren<TextMeshProUGUI>();
+            v.plateText.lineSpacing = -28f;
+            UnityEventTools.AddPersistentListener(open.onClick, v.OpenFromPlate);
+
+            RectTransform panel = Stretch(root, "Panel");
+            Img(panel, null, new Color(0f, 0f, 0f, 0.86f), true);
+            v.panel = panel.gameObject;
+            Img(Rect(panel, "Card", mid, new Vector2(0f, 10f), new Vector2(1500f, 700f)), null, WithAlpha(Dark, 0.95f), false);
+            v.title = Header(Rect(panel, "Header", mid, new Vector2(0f, 415f), new Vector2(860f, 112f)), "", 72f);
+
+            Button race = TextButton(Rect(panel, "Bt_Race", mid, new Vector2(-215f, 290f), new Vector2(410f, 96f)), "CORRIDA", 48f, true);
+            Button lap = TextButton(Rect(panel, "Bt_Lap", mid, new Vector2(215f, 290f), new Vector2(410f, 96f)), RankingView.Star + " VOLTA", 48f, false);
+            UnityEventTools.AddPersistentListener(race.onClick, v.ShowRace);
+            UnityEventTools.AddPersistentListener(lap.onClick, v.ShowLap);
+            v.raceFace = race.GetComponent<Image>();
+            v.lapFace = lap.GetComponent<Image>();
+            v.raceLabel = race.GetComponentInChildren<TextMeshProUGUI>();
+            v.lapLabel = lap.GetComponentInChildren<TextMeshProUGUI>();
+
+            v.rows = Label(Rect(panel, "Rows", mid, new Vector2(0f, -10f), new Vector2(1380f, 470f)), "", 44f, TextAlignmentOptions.TopLeft);
+            v.rows.textWrappingMode = TextWrappingModes.NoWrap;
+            v.footer = Label(Rect(panel, "Footer", mid, new Vector2(0f, -295f), new Vector2(1380f, 60f)), "", 42f, TextAlignmentOptions.Left);
+
+            Label(Rect(panel, "NameLabel", mid, new Vector2(-570f, -412f), new Vector2(300f, 100f)), "SEU APELIDO", 46f, TextAlignmentOptions.Right);
+            RectTransform field = Rect(panel, "Name", mid, new Vector2(-130f, -412f), new Vector2(540f, 100f));
+            Image face = Img(field, null, Raised, true);
+            RectTransform area = Stretch(field, "Area");
+            area.offsetMin = new Vector2(28f, 6f);
+            area.offsetMax = new Vector2(-28f, -6f);
+            area.gameObject.AddComponent<RectMask2D>();
+            TextMeshProUGUI typed = Label(Stretch(area, "Text"), "", 52f, TextAlignmentOptions.Left);
+            typed.textWrappingMode = TextWrappingModes.NoWrap;
+            TMP_InputField input = field.gameObject.AddComponent<TMP_InputField>();
+            input.targetGraphic = face;
+            input.textViewport = area;
+            input.textComponent = typed;
+            input.fontAsset = typed.font;
+            input.pointSize = 52f;
+            input.characterLimit = 14;
+            input.richText = false;
+            input.customCaretColor = true;
+            input.caretColor = Cream;
+            input.selectionColor = new Color(1f, 0.714f, 0.153f, 0.4f);
+            UnityEventTools.AddPersistentListener(input.onEndEdit, v.Rename);
+            v.nameField = input;
+
+            v.closeButton = TextButton(Rect(panel, "Bt_Close", mid, new Vector2(500f, -412f), new Vector2(420f, 110f)), "VOLTAR", 54f, true);
+            UnityEventTools.AddPersistentListener(v.closeButton.onClick, v.Close);
+
+            panel.gameObject.SetActive(false);
+            plate.gameObject.SetActive(false);
+            PrefabUtility.SaveAsPrefabAsset(go, "Assets/Resources/Ranking.prefab");
+            Object.DestroyImmediate(go);
+        }
+
+        /// <summary>Botão TORNEIO ao lado do CORRER e o painel que ele abre.</summary>
+        private static void AddTournament(StageSelectScreen screen, Transform safe)
+        {
+            foreach (Transform old in new[] { safe.Find("Bt_Tournament"), screen.transform.Find("TournamentPanel") })
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            TournamentPanel t = screen.GetComponent<TournamentPanel>();
+            if (t == null) t = screen.gameObject.AddComponent<TournamentPanel>();
+            t.screen = screen;
+            screen.tournament = t;
+
+            Button open = TextButton(Rect(safe, "Bt_Tournament", new Vector2(1f, 0f), new Vector2(-660f, 70f), new Vector2(500f, 170f)), "TORNEIO", 76f, false);
+            UnityEventTools.AddPersistentListener(open.onClick, t.Open);
+
+            RectTransform panel = Stretch(screen.transform, "TournamentPanel");
+            Img(panel, null, new Color(0f, 0f, 0f, 0.86f), true);
+            t.panel = panel.gameObject;
+            Vector2 mid = new Vector2(0.5f, 0.5f);
+            Img(Rect(panel, "Card", mid, new Vector2(0f, 60f), new Vector2(1460f, 700f)), null, WithAlpha(Dark, 0.95f), false);
+            t.title = Header(Rect(panel, "Header", mid, new Vector2(0f, 455f), new Vector2(760f, 150f)), "TORNEIO", 92f);
+            t.stagesText = Label(Rect(panel, "Stages", mid, new Vector2(0f, 140f), new Vector2(1300f, 400f)), "", 64f, TextAlignmentOptions.TopLeft);
+            t.stagesText.lineSpacing = 18f;
+            t.stagesText.textWrappingMode = TextWrappingModes.NoWrap;
+            t.rulesText = Label(Rect(panel, "Rules", mid, new Vector2(0f, -190f), new Vector2(1300f, 150f)), "", 48f, TextAlignmentOptions.TopLeft);
+
+            Button start = TextButton(Rect(panel, "Bt_Start", mid, new Vector2(-440f, -400f), new Vector2(540f, 150f)), "COMEÇAR", 70f, true);
+            Button draw = TextButton(Rect(panel, "Bt_Draw", mid, new Vector2(110f, -400f), new Vector2(520f, 150f)), "SORTEAR OUTRAS", 54f, false);
+            Button close = TextButton(Rect(panel, "Bt_Close", mid, new Vector2(560f, -400f), new Vector2(340f, 150f)), "VOLTAR", 54f, false);
+            UnityEventTools.AddPersistentListener(start.onClick, t.StartOrContinue);
+            UnityEventTools.AddPersistentListener(draw.onClick, t.DrawAgain);
+            UnityEventTools.AddPersistentListener(close.onClick, t.Close);
+            t.closeButton = close;
+            t.screenBack = safe.Find("Bt_Back").GetComponent<Button>();
+            t.startLabel = start.GetComponentInChildren<TextMeshProUGUI>();
+            t.drawLabel = draw.GetComponentInChildren<TextMeshProUGUI>();
+            panel.gameObject.SetActive(false);
+            EditorUtility.SetDirty(screen);
         }
 
         public static Sprite ImportPreview(string trackId)
@@ -594,6 +888,12 @@ namespace Gasoline.EditorTools
             hint.fontSize = 60f;   // 36 dava 2 mm de altura no celular
             hint.rectTransform.sizeDelta = new Vector2(hint.rectTransform.sizeDelta.x, 80f);
             if (canvas.GetComponent<BackKeyButton>() == null) canvas.gameObject.AddComponent<BackKeyButton>();
+            // o preto da abertura tinha 1920x1080 fixos: numa tela de outra proporção sobrava jogo em volta
+            RectTransform black = (RectTransform)canvas.Find("Overlay");
+            black.anchorMin = Vector2.zero;
+            black.anchorMax = Vector2.one;
+            black.offsetMin = Vector2.one * -60f;   // com folga: a imagem passa pelo desfoque da câmera
+            black.offsetMax = Vector2.one * 60f;
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }

@@ -10,7 +10,7 @@ namespace Gasoline.Combat
     public class BoostCombatConfig : ScriptableObject
     {
         [Header("Medidor (0 a 1)")]
-        [Range(0f, 1f)] public float startMeter = 0.2f;
+        [Range(0f, 1f)] public float startMeter = 0f;
         [Tooltip("Mínimo no medidor para começar um boost.")]
         [Range(0f, 1f)] public float minToStart = 0.12f;
         [Tooltip("Segundos de boost com o medidor cheio.")]

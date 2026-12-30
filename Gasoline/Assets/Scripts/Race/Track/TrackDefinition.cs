@@ -281,6 +281,19 @@ namespace Gasoline.Track
         private bool OnAlternate(Vector3 position, float mainDistance, ref int hint, out float fraction)
         {
             fraction = 0f;
+            TrackBranch br;
+            int best;
+            if (!NearestAlternate(position, mainDistance, out br, out best)) return false;
+            float t = (float)best / (br.nodes.Length - 1);
+            hint = WrapIndex(Mathf.RoundToInt(Mathf.Lerp(br.entryNode, br.exitNode, t)));
+            fraction = Mathf.Lerp(ActiveNodeFraction(br.entryNode), ActiveNodeFraction(br.exitNode), t);
+            return true;
+        }
+
+        private bool NearestAlternate(Vector3 position, float mainDistance, out TrackBranch branch, out int node)
+        {
+            branch = null;
+            node = 0;
             for (int i = 0; i < branches.Count; i++)
             {
                 TrackBranch br = branches[i];
@@ -294,12 +307,34 @@ namespace Gasoline.Track
                 }
                 bestDist = Mathf.Sqrt(bestDist);
                 if (bestDist > br.nodes[best].width * 0.5f + 6f || bestDist >= mainDistance) continue;
-                float t = (float)best / (br.nodes.Length - 1);
-                hint = WrapIndex(Mathf.RoundToInt(Mathf.Lerp(br.entryNode, br.exitNode, t)));
-                fraction = Mathf.Lerp(ActiveNodeFraction(br.entryNode), ActiveNodeFraction(br.exitNode), t);
+                branch = br;
+                node = best;
                 return true;
             }
             return false;
+        }
+
+        /// <summary>Sentido da corrida onde o carro está, inclusive numa rota alternativa.</summary>
+        public Vector3 ForwardAt(Vector3 position, int hint)
+        {
+            TrackNode main = GetActiveNode(ClosestActiveNode(position, hint));
+            TrackBranch br;
+            int n;
+            return NearestAlternate(position, (main.position - position).magnitude, out br, out n) ? br.nodes[n].forward : main.forward;
+        }
+
+        /// <summary>
+        /// 0 no asfalto, subindo até 1 no acostamento. Fora do corredor da pista (saída secreta, rota alternativa,
+        /// outro andar) é 0.
+        /// </summary>
+        public float EdgeAmount(Vector3 position, int hint)
+        {
+            if (_active.Count == 0) return 0f;
+            TrackNode n = GetActiveNode(ClosestActiveNode(position, hint));
+            Vector3 delta = position - n.position;
+            float beyond = Mathf.Abs(Vector3.Dot(delta, n.Right)) - n.width * 0.5f;
+            if (beyond < -1f || beyond > 4f || Mathf.Abs(delta.y) > 4f || IsOnAlternate(position)) return 0f;
+            return Mathf.Clamp01((beyond + 1f) / 1.5f);
         }
 
         /// <summary>

@@ -38,16 +38,20 @@ namespace Gasoline.EditorTools
             garageOut = Nearest3D(new Vector3(214f, 14f, 193f));
             bridgeA = ctx.NodeAt(ctx.blueprint.chunkedSegments[0].fromT);
             bridgeB = ctx.NodeAt(ctx.blueprint.chunkedSegments[0].toT);
+            for (int i = garageIn; i <= garageOut; i++) if (ctx.NodePos(i).y > 4f) { floorFrom = i; break; }
+            floorTo = garageOut;
             BridgeSection = ctx.PlaceEmpty("BridgeSection", Vector3.zero, Quaternion.identity, ctx.eventsRoot).transform;
 
             Reserve(new Vector3(182f, 0f, 133f), 74f);
             Reserve(new Vector3(-75f, 0f, 245f), 46f);
 
+            LevelPier();
             Decks();
             GarageInside();
             RoofExit();
             Bridge();
             Pier();
+            PierRamp();
             Shore();
             Street();
             Park();
@@ -71,16 +75,18 @@ namespace Gasoline.EditorTools
         }
 
         /// <summary>Há um andar por cima deste nó?</summary>
-        private bool HasAbove(int i, out float gap)
+        private bool HasAbove(int i, out float gap) { int j; return HasAbove(i, out gap, out j); }
+
+        private bool HasAbove(int i, out float gap, out int over)
         {
             Vector3 p = ctx.NodePos(i);
-            gap = 0f;
+            gap = 0f; over = -1;
             for (int j = garageIn; j <= garageOut; j++)
             {
                 Vector3 q = ctx.NodePos(j);
                 float dy = q.y - p.y;
                 if (dy < 5f || dy > 9f) continue;
-                if (new Vector2(q.x - p.x, q.z - p.z).magnitude < 4f) { gap = dy; return true; }
+                if (new Vector2(q.x - p.x, q.z - p.z).magnitude < 4f) { gap = dy; over = j; return true; }
             }
             return false;
         }
@@ -106,6 +112,7 @@ namespace Gasoline.EditorTools
             {
                 Vector3 p0 = ctx.NodePos(i), p1 = ctx.NodePos(i + 1), r0 = ctx.NodeRight(i), r1 = ctx.NodeRight(i + 1);
                 if (OnBridgeGap(i)) continue;
+                OnFloor(i);
                 bool garage = InGarage(i);
                 bool solid = p0.y < (garage ? 2f : 6.3f);   // baixo: aterro; alto: laje com pilares
                 Rect strip = garage ? Tk(i % 12 < 6 ? 0 : 1) : p0.y > 6.3f ? Tk(1) : Tk(2);
@@ -132,6 +139,7 @@ namespace Gasoline.EditorTools
                 }
                 if (!solid && !garage && i % 4 == 0 && LowerRoadClear(p0, 4f)) Pillar(p0, ctx.NodeRot(i), i % 8 == 0 ? 0 : 1);
             }
+            OffFloor();
         }
 
         private static Rect Tk(int column) { return TokyoBatcher.Solid(column, 1); }
@@ -161,15 +169,17 @@ namespace Gasoline.EditorTools
         {
             for (int i = garageIn; i <= garageOut; i++)
             {
-                float gap;
-                if (!HasAbove(i, out gap)) continue;
+                float gap; int over;
+                if (!HasAbove(i, out gap, out over)) continue;
                 Vector3 p = ctx.NodePos(i);
                 if (i % 2 == 0)
                 {
+                    OnFloor(over);
                     kit.Add("KJ_CeilLight", p + Vector3.up * (gap - 1.35f), ctx.NodeRot(i), 1f, KJ);
                     AddGlow(p + Vector3.up * 2.5f, new Color(0.95f, 0.9f, 1f) * 0.55f, 12f);
                 }
                 if (i % 3 != 0) continue;
+                OnFloor(i);
                 for (int s = -1; s <= 1; s += 2)
                 {
                     Vector3 c = ctx.SidePoint(i, s * (edge + 1.1f));
@@ -181,6 +191,7 @@ namespace Gasoline.EditorTools
             for (int f = 0; f < 3; f++)
             {
                 float y = f * 7f;
+                if (f == 0) OffFloor(); else OnSlab(y);
                 kit.Box(new Vector3(182f, y - 0.65f, 133f), new Vector3(27.5f, 1.2f, 46f), Quaternion.identity, Conc, new Color(0.75f, 0.72f, 0.9f));
                 for (int k = 0; k < 7; k++)
                     for (int s = -1; s <= 1; s += 2)
@@ -198,12 +209,17 @@ namespace Gasoline.EditorTools
 
             // número do andar no fim da reta, de frente para quem chega
             for (int f = 0; f < 2; f++)
+            {
+                if (f == 0) OffFloor(); else OnSlab(7f);
                 kit.Add("KJ_Floor" + (f + 1), new Vector3(210f, f * 7f + 3.2f, 191f), Quaternion.Euler(0f, 180f, 0f), 1.5f, KJ);
+            }
+            OnSlab(14f);
             kit.Add("KJ_Floor3", new Vector3(196f, 16.6f, 152f), Quaternion.Euler(0f, 180f, 0f), 1.4f, KJ);
 
             // placa gigante no telhado e outra na entrada
             Quaternion south = Quaternion.Euler(0f, 180f, 0f);
             kit.Add("KJ_SignP", new Vector3(182f, 14f, 150f), south, 1.7f, KJ);
+            OffFloor();
             kit.Add("KJ_SignP", new Vector3(231f, -0.6f, 58f), south, 1.25f, KJ);
             Reserve(new Vector3(231f, 0f, 58f), 9f);
             kit.Add("KJ_Gate", ctx.NodePos(garageIn), south, new Vector3(2.45f, 1.2f, 1.2f), Color.white, KJ);
@@ -213,6 +229,7 @@ namespace Gasoline.EditorTools
 
         private void RoofExit()
         {
+            OnSlab(14f);
             // piso um dedo abaixo da pista: o muro da curva abre aqui (wallGaps) e o tapume esconde a rampa
             kit.Box(new Vector3(210f, 13.26f, 215.7f), new Vector3(22.4f, 1.2f, 51.6f), Quaternion.identity, Conc, new Color(0.7f, 0.68f, 0.85f));
             Side(198.9f, RoofLeft.z, 241f);
@@ -225,6 +242,7 @@ namespace Gasoline.EditorTools
             for (int s = -1; s <= 1; s += 2)
                 foreach (float z in new[] { 216f, 238f })
                     kit.Box(new Vector3(210f + s * 8f, 5.9f, z), new Vector3(1.6f, 13.6f, 1.6f), Quaternion.identity, Conc, new Color(0.8f, 0.75f, 0.95f));
+            OffFloor();
             for (int k = 0; k < 4; k++) AddGlow(new Vector3(210f, 15.5f, 224f + k * 5f), Neon[2] * 0.8f, 10f);
         }
 
@@ -314,6 +332,143 @@ namespace Gasoline.EditorTools
 
         // ---------- Píer (rota entre as pernas) ----------
 
+        private const float PierLevel = 2.6f, RampRise = 1.55f;
+        private static readonly Vector2 PierFlat = new Vector2(142f, 44f);    // x em que a descida acaba e em que a subida começa
+        private static readonly Vector2 Ramp = new Vector2(127f, 114f);       // pé e ponta da rampinha: o salto passa entre as pernas
+
+        private List<Vector3> _old;           // eixo do píer como o gerador fez
+        private float[] _main;                // 1 = anel ainda em cima da pista principal
+
+        /// <summary>
+        /// Emenda do píer: enquanto qualquer parte dele estiver sobre a pista principal, as duas têm exatamente a mesma altura;
+        /// só depois de largar a pista ele desce (e o contrário na volta). Antes havia um degrau de até 1,6 m nas duas pontas.
+        /// </summary>
+        private void LevelPier()
+        {
+            List<Vector3> pts = ctx.detourCorridors[0].points;
+            _old = new List<Vector3>(pts);
+            int n = pts.Count;
+            _main = new float[n];
+            int a = 0, b = n - 1;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 r = Vector3.Cross(Vector3.up, (pts[Mathf.Min(i + 1, n - 1)] - pts[Mathf.Max(i - 1, 0)]).normalized).normalized;
+                bool on = false;
+                for (int k = -4; k <= 4; k++) { float y; if (MainRoad(pts[i] + r * (ctx.detourCorridors[0].halfWidth * k / 4f), out y) < edge + 0.8f) on = true; }
+                if (on && i < n / 2) a = i; else if (on && b == n - 1) b = i;
+            }
+            float ya, yb; MainRoad(pts[a], out ya); MainRoad(pts[b], out yb);
+            float[] h = new float[n], along = new float[n];
+            for (int i = 1; i < n; i++) along[i] = along[i - 1] + Vector2.Distance(new Vector2(pts[i].x, pts[i].z), new Vector2(pts[i - 1].x, pts[i - 1].z));
+            int down = a, up = b;
+            for (int i = a; i <= b; i++) { if (pts[i].x > PierFlat.x) down = i + 1; if (pts[i].x > PierFlat.y) up = i + 1; }
+            for (int i = 0; i < n; i++)
+            {
+                float y; MainRoad(pts[i], out y);
+                h[i] = i <= a || i >= b ? y : i < down ? Mathf.Lerp(ya, PierLevel, Ease(along[a], along[down], along[i])) : i <= up ? PierLevel : Mathf.Lerp(PierLevel, yb, Ease(along[up], along[b], along[i]));
+                _main[i] = i <= a || i >= b ? 1f : i <= a + 3 ? 1f - (i - a) / 4f : i >= b - 3 ? 1f - (b - i) / 4f : 0f;
+            }
+            for (int i = 0; i < n; i++) pts[i] = new Vector3(pts[i].x, h[i], pts[i].z);
+            Debug.Log("[Kaiju] píer: larga a pista no nó " + a + " (" + (along[down] - along[a]).ToString("0") + " m de descida de " + ya.ToString("0.0") + "), volta no nó " + b + " de " + n + " (" + (along[b] - along[up]).ToString("0") + " m de subida até " + yb.ToString("0.0") + ")");
+
+            Transform root = ctx.trackRoot.Find("Detours/Detour_pier");
+            foreach (MeshFilter f in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (f.name != "Surface" && f.name != "Walls") continue;
+                Mesh m = f.sharedMesh; Vector3[] v = m.vertices;
+                for (int i = 0; i < v.Length; i++) { float was; int s; float t; Along(_old, v[i], out s, out t, out was); v[i].y += PierY(v[i]) - was; }
+                m.vertices = v; m.RecalculateBounds(); EditorUtility.SetDirty(m);
+                MeshCollider c = f.GetComponent<MeshCollider>(); c.sharedMesh = null; c.sharedMesh = m;
+            }
+            Gasoline.Track.TrackBranch br = ctx.track.branches[0];
+            for (int i = 0; i < br.nodes.Length; i++)
+            {
+                Vector3 f = (pts[Mathf.Min(i + 1, n - 1)] - pts[Mathf.Max(i - 1, 0)]).normalized;
+                br.nodes[i] = new Gasoline.Track.TrackNode(pts[i], f, br.nodes[i].width);
+            }
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("CP_") || t.name.StartsWith("GateBlock"))
+                {
+                    float was, k; int s; Along(_old, t.position, out s, out k, out was);
+                    t.position += Vector3.up * (PierY(t.position) - was);
+                }
+        }
+
+        private static float Ease(float a, float b, float x) { return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, x)); }
+
+        private float MainRoad(Vector3 p, out float y)
+        {
+            List<Vector3> loop = new List<Vector3>(ctx.points) { ctx.points[0] };
+            for (int i = loop.Count - 1; i >= 0; i--) if (Mathf.Abs(loop[i].x - p.x) + Mathf.Abs(loop[i].z - p.z) > 90f) loop.RemoveAt(i);
+            if (loop.Count < 2) { y = 0f; return 999f; }
+            return MapBuildContext.DistanceToPolyline(loop, p, out y);
+        }
+
+        private static void Along(List<Vector3> line, Vector3 p, out int seg, out float t, out float y)
+        {
+            float best = 1e9f; seg = 0; t = 0f; y = 0f;
+            for (int i = 0; i + 1 < line.Count; i++)
+            {
+                Vector2 a = new Vector2(line[i].x, line[i].z), d = new Vector2(line[i + 1].x, line[i + 1].z) - a, q = new Vector2(p.x, p.z) - a;
+                float k = Mathf.Clamp01(Vector2.Dot(q, d) / d.sqrMagnitude), e = (q - d * k).sqrMagnitude;
+                if (e < best) { best = e; seg = i; t = k; y = Mathf.Lerp(line[i].y, line[i + 1].y, k); }
+            }
+        }
+
+        /// <summary>Altura do píer naquele ponto do plano, já emendada com a pista principal.</summary>
+        private float PierY(Vector3 p)
+        {
+            int s; float t, own, main;
+            Along(ctx.detourCorridors[0].points, p, out s, out t, out own);
+            float w = Mathf.Lerp(_main[s], _main[s + 1], t);
+            if (w <= 0f) return own;
+            MainRoad(p, out main);
+            return Mathf.Lerp(own, main, w);
+        }
+
+        private Vector3 OnPier(Vector3 p) { p.y = PierY(p); return p; }
+
+        /// <summary>Rampinha de lado a lado, de perfil curvo e fechada atrás: impulsiona o carro por entre as pernas do Kaiju.</summary>
+        private void PierRamp()
+        {
+            const int rows = 13;
+            float half = ctx.detourCorridors[0].halfWidth;
+            float z = 0f; { int s; float t, y; Along(ctx.detourCorridors[0].points, new Vector3((Ramp.x + Ramp.y) * 0.5f, 0f, 440f), out s, out t, out y); z = Mathf.Lerp(ctx.detourCorridors[0].points[s].z, ctx.detourCorridors[0].points[s + 1].z, t); }
+            System.Func<float, float, Vector3> at = (u, side) => new Vector3(Mathf.Lerp(Ramp.x, Ramp.y, u), PierLevel - 0.02f + (RampRise + 0.02f) * Mathf.Pow(u, 1.55f), z + side * half);
+            List<Vector3> v = new List<Vector3>(); List<int> tri = new List<int>();
+            for (int i = 0; i <= rows; i++) { v.Add(at(i / (float)rows, -1f)); v.Add(at(i / (float)rows, 1f)); }
+            // o carro anda para -x: a direita dele é +z
+            for (int i = 0; i < rows; i++) { int k = i * 2; tri.AddRange(new[] { k, k + 3, k + 1, k, k + 2, k + 3 }); }
+            int e = v.Count; Vector3 l = at(1f, -1f), r = at(1f, 1f), dn = Vector3.up * (RampRise + 1f);
+            v.Add(l); v.Add(r); v.Add(r - dn); v.Add(l - dn);
+            tri.AddRange(new[] { e, e + 2, e + 1, e, e + 3, e + 2, e, e + 1, e + 2, e, e + 2, e + 3 });
+            Mesh m = new Mesh(); m.SetVertices(v); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            if (m.normals[2].y < 0f) { tri.Reverse(); m.SetTriangles(tri, 0); m.RecalculateNormals(); }
+            m = MapAssets.SaveMesh(m, ctx.blueprint.trackId, "PierRamp");
+            GameObject go = ctx.PlaceEmpty("PierRamp", Vector3.zero, Quaternion.identity, ctx.trackRoot);
+            go.AddComponent<MeshCollider>().sharedMesh = m;
+
+            // desenho: concreto escuro com setas de luz subindo e friso aceso na ponta
+            Color dark = new Color(0.62f, 0.6f, 0.75f);
+            for (int i = 0; i < rows; i++)
+                kit.Quad(at(i / (float)rows, -1f), at((i + 1f) / rows, -1f), at((i + 1f) / rows, 1f), at(i / (float)rows, 1f), Conc, dark);
+            kit.Quad(r, l, l - dn, r - dn, Conc, dark);
+            Vector3 lift = Vector3.up * 0.05f;
+            for (int c = 0; c < 3; c++)
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    // cada metade da seta segue a curva da rampa em 4 pedaços
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float s0 = k / 4f, s1 = (k + 1) / 4f, u0 = 0.26f + c * 0.24f - s0 * 0.2f, u1 = 0.26f + c * 0.24f - s1 * 0.2f;
+                        Vector3 p0 = at(u0, s * s0 * 0.72f) + lift, p1 = at(u0 + 0.09f, s * s0 * 0.72f) + lift, p2 = at(u1 + 0.09f, s * s1 * 0.72f) + lift, p3 = at(u1, s * s1 * 0.72f) + lift;
+                        if (s > 0) kit.Quad(p0, p1, p2, p3, Tk(5), Color.white); else kit.Quad(p3, p2, p1, p0, Tk(5), Color.white);
+                    }
+                }
+            kit.Quad(at(0.965f, -1f) + lift, at(1f, -1f) + lift, at(1f, 1f) + lift, at(0.965f, 1f) + lift, Tk(0), Color.white);
+            for (int s = -1; s <= 1; s++) { AddGlow(at(0.9f, s * 0.8f) + Vector3.up, Neon[0] * 0.8f, 11f); AddGlow(at(0.3f, s * 0.8f) + Vector3.up, Neon[5] * 0.6f, 10f); }
+        }
+
         private void Pier()
         {
             List<Vector3> pts = ctx.detourCorridors[0].points;
@@ -324,7 +479,7 @@ namespace Gasoline.EditorTools
                 Vector3 r0 = Vector3.Cross(Vector3.up, f0).normalized, r1 = Vector3.Cross(Vector3.up, f1).normalized;
                 for (int s = -1; s <= 1; s += 2)
                 {
-                    Vector3 a = pts[i] + r0 * (s * half), b = pts[i + 1] + r1 * (s * half);
+                    Vector3 a = OnPier(pts[i] + r0 * (s * half)), b = OnPier(pts[i + 1] + r1 * (s * half));
                     if (ctx.InsideMainRoad(a, 0.4f) || ctx.InsideMainRoad(b, 0.4f)) continue;
                     Vector3 up = Vector3.up * 0.9f, oa = r0 * (s * 0.4f), ob = r1 * (s * 0.4f);
                     Vector3 fa = new Vector3(a.x, -1f, a.z) + oa, fb = new Vector3(b.x, -1f, b.z) + ob;
@@ -430,8 +585,10 @@ namespace Gasoline.EditorTools
             foreach (Vector3 g in new[] { new Vector3(270f, 14f, 216f), new Vector3(-95f, 4f, 305f) })
             {
                 int i = Nearest3D(g);
+                OnFloor(i);
                 kit.Add("TK_Gantry", ctx.NodePos(i) + Vector3.down * 0.6f, Quaternion.LookRotation(-ctx.NodeFwd(i)), new Vector3(0.93f, 1.08f, 1f), Color.white);
             }
+            OffFloor();
             Stripes(Nearest3D(new Vector3(158f, 0f, 0f)));
             Quaternion sr = ctx.NodeRot(0);
             for (int k = 0; k < 7; k++)
@@ -448,6 +605,7 @@ namespace Gasoline.EditorTools
                 bool street = i >= streetFrom || i < streetTo;
                 float side, radius = TurnRadius(i, out side), gap;
                 bool covered = InGarage(i) && HasAbove(i, out gap);
+                OnFloor(i);
 
                 if (radius < 70f && i % 2 == 0)
                 {
@@ -471,6 +629,12 @@ namespace Gasoline.EditorTools
                 kit.Add("TK_Lamp", lp, FacingRoad(i, ls));
                 AddGlow(ctx.SidePoint(i, ls * (edge - 3f), 3f), new Color(1f, 0.85f, 0.75f) * 0.8f, 13f);
             }
+            OffFloor();
+        }
+
+        public override void InstallFloors()
+        {
+            InstallFloors(garageIn - 4, garageOut, ctx.eventsRoot.Find("RoofJump"));
         }
 
         private void Blocks()
@@ -550,7 +714,15 @@ namespace Gasoline.EditorTools
             for (int i = 0; i < old.Length; i++)
                 if (System.Array.IndexOf(old[i].sharedMaterials, ctx.roadMaterial) >= 0 && !old[i].transform.IsChildOf(ctx.chunksRoot)) old[i].enabled = false;
 
-            Strip("RoadVisual_Main", m, bridgeB, bridgeA + ctx.NodeCount, 0f, ctx.trackRoot);
+            Strip("RoadVisual_Main", m, bridgeB, ctx.NodeCount, 0f, ctx.trackRoot, 0f);
+            float metres = 0f;
+            for (int i = bridgeB; i < ctx.NodeCount; i++) metres += Vector3.Distance(ctx.NodePos(i), ctx.NodePos(i + 1));
+            List<int> cuts = FloorCuts(0, bridgeA);
+            for (int c = 0; c + 1 < cuts.Count; c++)
+            {
+                Strip(FloorRoadName("RoadVisual_City", cuts[c]), m, cuts[c], cuts[c + 1], 0f, ctx.trackRoot, metres);
+                for (int i = cuts[c]; i < cuts[c + 1]; i++) metres += Vector3.Distance(ctx.NodePos(i), ctx.NodePos(i + 1));
+            }
             Strip("RoadVisual_Bridge", m, bridgeA, bridgeB, 0.04f, BridgeSection);
 
             for (int b = 0; b < ctx.track.branches.Count; b++)
@@ -558,19 +730,37 @@ namespace Gasoline.EditorTools
                 List<Vector3> p = new List<Vector3>(), t = new List<Vector3>();
                 foreach (Gasoline.Track.TrackNode node in ctx.track.branches[b].nodes) { p.Add(node.position); t.Add(node.forward); }
                 Road("RoadVisual_Branch" + b, m, p, t, ctx.track.branches[b].nodes[0].width, -0.012f, ctx.trackRoot);
+                if (b == 0) Seam(ctx.trackRoot.Find("RoadVisual_Branch0").GetComponent<MeshFilter>().sharedMesh);
             }
         }
 
-        private void Strip(string name, Material m, int from, int to, float lift, Transform parent)
+        /// <summary>O asfalto do píer acompanha a altura da pista na emenda e não é desenhado por baixo dela (duas pinturas brigando).</summary>
+        private void Seam(Mesh m)
+        {
+            Vector3[] v = m.vertices; float[] d = new float[v.Length];
+            for (int i = 0; i < v.Length; i++)
+            {
+                int s; float t, own, y;
+                Along(ctx.detourCorridors[0].points, v[i], out s, out t, out own);
+                v[i].y += PierY(v[i]) - own;
+                d[i] = MainRoad(v[i], out y); if (Mathf.Abs(y - v[i].y) > 1f) d[i] = 999f;
+            }
+            int[] tri = m.triangles; List<int> keep = new List<int>();
+            for (int i = 0; i < tri.Length; i += 3)
+                if (Mathf.Max(d[tri[i]], Mathf.Max(d[tri[i + 1]], d[tri[i + 2]])) > ctx.HalfWidth - 0.15f) { keep.Add(tri[i]); keep.Add(tri[i + 1]); keep.Add(tri[i + 2]); }
+            m.vertices = v; m.SetTriangles(keep, 0); m.RecalculateNormals(); m.RecalculateBounds(); EditorUtility.SetDirty(m);
+        }
+
+        private void Strip(string name, Material m, int from, int to, float lift, Transform parent, float metres = 0f)
         {
             List<Vector3> p = new List<Vector3>(), t = new List<Vector3>();
             for (int i = from; i <= to; i++) { p.Add(ctx.NodePos(i)); t.Add(ctx.NodeFwd(i)); }
-            Road(name, m, p, t, ctx.blueprint.roadWidth, lift, parent);
+            Road(name, m, p, t, ctx.blueprint.roadWidth, lift, parent, metres);
         }
 
-        private void Road(string name, Material m, List<Vector3> p, List<Vector3> t, float width, float lift, Transform parent)
+        private void Road(string name, Material m, List<Vector3> p, List<Vector3> t, float width, float lift, Transform parent, float metres = 0f)
         {
-            Mesh mesh = MapAssets.SaveMesh(BuildVisual(p, t, width, ctx.blueprint.shoulderWidth, ctx.blueprint.shoulderDrop, lift), ctx.blueprint.trackId, name);
+            Mesh mesh = MapAssets.SaveMesh(BuildVisual(p, t, width, ctx.blueprint.shoulderWidth, ctx.blueprint.shoulderDrop, lift, metres), ctx.blueprint.trackId, name);
             GameObject go = KaijuKit.Object(name, mesh, m, parent);
             go.GetComponent<MeshRenderer>().receiveShadows = true;
         }

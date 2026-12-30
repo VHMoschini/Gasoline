@@ -202,6 +202,7 @@ namespace Gasoline.EditorTools
 
         private static GameObject _tower;
         private static TokyoBatcher _kit;
+        private static TokyoDresser _dresser;
 
         private static void DressSet(MapBuildContext ctx)
         {
@@ -219,6 +220,7 @@ namespace Gasoline.EditorTools
             TokyoDresser d = new TokyoDresser(ctx);
             d.Reserve(TowerBase, 13f);
             d.Dress();
+            _dresser = d;
 
             // torre do evento: criada antes da foto do reflexo
             Vector3 toCorner = new Vector3(200f, 0f, 45f) - TowerBase; toCorner.y = 0f;
@@ -443,6 +445,7 @@ namespace Gasoline.EditorTools
             // ---------- Boost, explosão e letreiro provocado pelo jogador ----------
             BoostCombatSetup.Install(ctx.root);
             Debug.Log(NightGlowSetup.Install(ctx.root));
+            _dresser.InstallFloors();
         }
 
         private static MapPhaseDefinition Phase(MapBuildContext ctx, string id, string name, string notes)

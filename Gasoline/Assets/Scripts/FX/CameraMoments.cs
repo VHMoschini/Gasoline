@@ -273,7 +273,7 @@ namespace Gasoline.FX
             if (_boostT >= 0f)
             {
                 _boostT += dt;
-                if (_boostT < boostIn) { float u = _boostT / boostIn; _boost = 1f - (1f - u) * (1f - u); }
+                if (_boostT < boostIn) { float u = _boostT / boostIn; _boost = u * u * (3f - 2f * u); }
                 else
                 {
                     float u = Mathf.Clamp01((_boostT - boostIn) / boostOut);
@@ -354,9 +354,10 @@ namespace Gasoline.FX
 
             if (stage == CinemachineCore.Stage.Body)
             {
-                Quaternion rot = camState.RawOrientation;
-                Vector3 local = new Vector3(0f, -boostDollyDown * _boost, -boostDollyBack * _boost + _punch);
-                camState.PositionCorrection += rot * (local * m);
+                // recua na linha da mira: assim o boost e o pouso não mexem no ângulo da câmera
+                Vector3 view = camState.HasLookAt ? (camState.ReferenceLookAt - camState.RawPosition).normalized
+                                                  : camState.RawOrientation * Vector3.forward;
+                camState.PositionCorrection += (view * (-boostDollyBack * _boost + _punch) + Vector3.down * (boostDollyDown * 0.3f * _boost)) * m;
             }
             else if (stage == CinemachineCore.Stage.Aim)
             {

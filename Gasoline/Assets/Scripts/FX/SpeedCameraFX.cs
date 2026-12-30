@@ -36,6 +36,7 @@ namespace Gasoline.FX
         [Header("Damping do Transposer")]
         public bool applyDamping = true;
         public float xDamping = 0.25f;
+        [Tooltip("Sem uso com a CameraAnchor: a altura já chega suavizada, e atraso só na posição entortava a mira.")]
         public float yDamping = 0.2f;
         public float zDamping = 0.35f;
         public float yawDamping = 1.0f;
@@ -73,12 +74,22 @@ namespace Gasoline.FX
                 if (applyDamping)
                 {
                     _transposer.m_XDamping = xDamping;
-                    _transposer.m_YDamping = yDamping;
+                    _transposer.m_YDamping = 0f;
                     _transposer.m_ZDamping = zDamping;
                     _transposer.m_YawDamping = yawDamping;
                 }
             }
             _fovSmoothed = baseFov;
+        }
+
+        // no Start: a vcam dos rivais já foi desligada pelo RaceSpawner
+        private void Start()
+        {
+            if (state == null || _vcam.Follow == null) return;
+            CameraAnchor.Attach(_vcam, _vcam.Follow);
+            // o modo automático troca de relógio quando os quadros batem com a física, e o carro treme na tela
+            CinemachineBrain brain = CinemachineCore.Instance.BrainCount > 0 ? CinemachineCore.Instance.GetActiveBrain(0) : null;
+            if (brain != null) brain.m_UpdateMethod = CinemachineBrain.UpdateMethod.LateUpdate;
         }
 
         private void OnEnable()

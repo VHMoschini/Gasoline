@@ -140,3 +140,24 @@ MonoBehaviour:
     price: 350
   - item: {fileID: 11400000, guid: 2a44f013e2402eb4dba3dc3228258328, type: 2}
     price: 350
+  - item: {fileID: 11400000, guid: 57b59250e7fe6430bb03805bb5d701f3, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 2f8bc1df99eaf4fad9cd9bf4163ef4be, type: 2}
+    price: 450
+  - item: {fileID: 11400000, guid: e5570838b36374375830f3c729862896, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 0cbf1ac80bffb4042b5eac226ff5b62f, type: 2}
+    price: 350
+  - item: {fileID: 11400000, guid: 7bf442d9a559a4ec2bdce0c092cc3443, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 2344b433fd5e54bc1ba2fff4ff1481fd, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 6729bead8ebca4cf392567844e4eef73, type: 2}
+    price: 0
+  - item: {fileID: 11400000, guid: 1890f88b0e1994d5db722e6a0e3cea2f, type: 2}
+    price: 450
+  - item: {fileID: 11400000, guid: 82ba0335f89cc4d2d982f63a155ec294, type: 2}
+    price: 350
+  tournamentRaces: 4
+  tournamentPoints: 0a0000000700000005000000030000000200000001000000
+  tournamentBonus: dc050000bc0200002c010000

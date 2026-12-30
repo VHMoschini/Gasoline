@@ -39,6 +39,7 @@ namespace Gasoline.Proposals
             p.car.enabled = true;
             // se foi pego dentro de gelo ou óleo, o aviso de saída da zona não chega
             p.car.gripMultiplier = 1f;
+            p.car.DrySlick();
             p.car.speedBoostMultiplier = 1f;
             p.PlaceAt(position, rotation);
             Vector3 v = rotation * Vector3.forward * speed;

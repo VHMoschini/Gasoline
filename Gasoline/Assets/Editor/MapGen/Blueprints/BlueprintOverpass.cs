@@ -489,6 +489,7 @@ namespace Gasoline.EditorTools
             debris.spawnHeight = 16f;
             debris.scatterRadius = 7f;
             debris.mass = 180f;
+            debris.loose = true;
             debris.downwardImpulse = 300f;
             debris.shakePerImpact = 0.3f;
             debris.delay = 0.4f;

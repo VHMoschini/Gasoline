@@ -76,7 +76,10 @@ namespace Gasoline.UI
 
         private void Start()
         {
-            if (Playing) Next();
+            if (!Playing) return;
+            Next();
+            UIMotion.Slide(title.rectTransform, new Vector2(-260f, 0f), 0.1f, 0.4f);
+            UIMotion.Slide(caption.rectTransform, new Vector2(-260f, 0f), 0.2f, 0.4f);
         }
 
         private void OnEnable() { RaceSignals.RaceStarted += MarkSeen; }

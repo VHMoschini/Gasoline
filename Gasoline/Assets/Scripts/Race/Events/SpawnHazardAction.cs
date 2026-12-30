@@ -31,6 +31,7 @@ namespace Gasoline.Events
         [Min(1f)] public float mass = 300f;
         public float downwardImpulse = 300f;
         public bool addRigidbodyIfMissing = true;
+        [Tooltip("Entulho leve: voa quando um carro bate, em vez de parar o carro.")] public bool loose = false;
 
         [Header("Apresentação")]
         public float shakePerImpact = 0.5f;
@@ -87,6 +88,8 @@ namespace Gasoline.Events
                     rb.AddForce(Vector3.down * downwardImpulse, ForceMode.Impulse);
                     rb.AddTorque(Random.insideUnitSphere * 50f, ForceMode.Impulse);
                 }
+
+                if (loose && rb != null) instance.AddComponent<LooseDebris>();
 
                 if (shakePerImpact > 0f)
                     RaceSignals.RaiseCameraShake(shakePerImpact, 0.4f);

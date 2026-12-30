@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d8ff876c22a5a2446b0b066b3f259dbd, type: 3}
   m_Name: BoostCombat
   m_EditorClassIdentifier: Assembly-CSharp::Gasoline.Combat.BoostCombatConfig
-  startMeter: 0.2
+  startMeter: 0
   minToStart: 0.12
   fullBurnSeconds: 3.5
   driftDelay: 0.35

@@ -59,6 +59,74 @@ namespace Gasoline.EditorTools
             Debug.Log("[Tokyo] " + meshes + " malhas de cenário, " + tris + " triângulos, " + glows.Count + " luzes assadas no asfalto.");
         }
 
+        // ---------- Andares de cima (somem com o carro embaixo) ----------
+
+        protected int floorFrom = -1, floorTo = -1;   // nós da pista que passam por cima de outro trecho
+        private readonly SortedDictionary<string, float> _slabs = new SortedDictionary<string, float>();
+        private const int FloorStep = 5;
+
+        /// <summary>A partir daqui, as peças pertencem ao pedaço de andar deste nó (ou à cidade, se ele não estiver no alto).</summary>
+        protected void OnFloor(int node)
+        {
+            kit.floor = floorFrom >= 0 && node >= floorFrom && node <= floorTo ? "U" + ((node - floorFrom) / FloorStep).ToString("00") : "";
+        }
+
+        /// <summary>Laje, placa ou coluna que não é pista: some só pela altura.</summary>
+        protected void OnSlab(float y)
+        {
+            kit.floor = "S" + Mathf.RoundToInt(y * 10f).ToString("000");
+            _slabs[kit.floor] = y;
+        }
+
+        protected void OffFloor() { kit.floor = ""; }
+
+        /// <summary>Emendas do asfalto: um pedaço por trecho de andar, para poder sumir junto com a laje.</summary>
+        protected List<int> FloorCuts(int from, int to)
+        {
+            List<int> c = new List<int> { from };
+            for (int i = floorFrom; floorFrom >= 0 && i < floorTo + 1; i += FloorStep) if (i > from && i < to) c.Add(i);
+            if (floorFrom >= 0 && floorTo + 1 > from && floorTo + 1 < to) c.Add(floorTo + 1);
+            c.Add(to);
+            return c;
+        }
+
+        protected string FloorRoadName(string plain, int node)
+        {
+            return floorFrom >= 0 && node >= floorFrom && node <= floorTo ? "RoadVisual_U" + ((node - floorFrom) / FloorStep).ToString("00") : plain + (node == 0 ? "" : "_" + node);
+        }
+
+        /// <summary>Liga o componente às malhas prontas. Depois do NightGlowSetup, que cria um halo por malha.</summary>
+        public void InstallFloors(int pathFrom, int pathTo, params Transform[] onRoof)
+        {
+            if (floorFrom < 0) return;
+            GameObject go = ctx.PlaceEmpty("UPPER FLOORS", Vector3.zero, Quaternion.identity, ctx.eventsRoot);
+            Gasoline.Track.UpperFloors f = go.AddComponent<Gasoline.Track.UpperFloors>();
+            List<Vector3> path = new List<Vector3>(); List<float> along = new List<float>();
+            for (int i = pathFrom; i <= pathTo; i++)
+            {
+                along.Add(path.Count == 0 ? 0f : along[along.Count - 1] + Vector3.Distance(path[path.Count - 1], ctx.NodePos(i)));
+                path.Add(ctx.NodePos(i));
+            }
+            f.path = path.ToArray();
+            Renderer[] all = ctx.root.GetComponentsInChildren<Renderer>(true);
+            List<Gasoline.Track.UpperFloors.Piece> pieces = new List<Gasoline.Track.UpperFloors.Piece>();
+            System.Func<string, Renderer[]> named = tag => System.Array.FindAll(all, r => r.name.StartsWith("City_" + tag + "_") || r.name.StartsWith("Glow_" + tag + "_") || r.name == "RoadVisual_" + tag);
+            for (int k = 0; floorFrom + k * FloorStep <= floorTo; k++)
+            {
+                int a = floorFrom + k * FloorStep, b = Mathf.Min(a + FloorStep, floorTo + 1);
+                string tag = "U" + k.ToString("00");
+                float y = Mathf.Min(ctx.NodePos(a).y, ctx.NodePos(b).y);
+                pieces.Add(new Gasoline.Track.UpperFloors.Piece { name = tag, y = y, from = along[Mathf.Clamp(a - pathFrom, 0, along.Count - 1)], to = along[Mathf.Clamp(b - pathFrom, 0, along.Count - 1)], parts = named(tag) });
+            }
+            foreach (KeyValuePair<string, float> s in _slabs) pieces.Add(new Gasoline.Track.UpperFloors.Piece { name = s.Key, y = s.Value, parts = named(s.Key) });
+            foreach (Transform t in onRoof) pieces.Add(new Gasoline.Track.UpperFloors.Piece { name = t.name, y = t.GetComponentsInChildren<Renderer>(true)[0].bounds.min.y, parts = t.GetComponentsInChildren<Renderer>(true) });
+            f.pieces = pieces.ToArray();
+            string o = ""; foreach (Gasoline.Track.UpperFloors.Piece p in pieces) o += " " + p.name + "(" + p.y.ToString("0.0") + " m, " + p.parts.Length + ")";
+            Debug.Log("[Tokyo] andares que somem:" + o);
+        }
+
+        public virtual void InstallFloors() { InstallFloors(helixStart - 12, floorTo); }
+
         // ------------------------------------------------------------------
 
         protected void FindSections()
@@ -70,6 +138,14 @@ namespace Gasoline.EditorTools
                 if (helixEnd == 0 && ctx.NodePos(i).y > 13.9f) helixEnd = i;
                 if (helixEnd > 0 && tougeStart == 0 && ctx.NodePos(i).y < 13.9f && i > helixEnd + 6) tougeStart = i;
                 if (tougeStart > 0 && ctx.NodePos(i).y > 0.3f) tougeEnd = i;
+            }
+            // do meio da segunda volta até a via expressa sair de cima da garagem
+            Vector3 garage = new Vector3(213f, 0f, 150f);
+            for (int i = helixStart; i < tougeStart; i++)
+            {
+                Vector3 p = ctx.NodePos(i);
+                if (floorFrom < 0 && p.y > 6.5f) floorFrom = i;
+                if (floorFrom >= 0 && new Vector2(p.x - garage.x, p.z - garage.z).magnitude < 62f) floorTo = i;
             }
         }
 
@@ -107,6 +183,7 @@ namespace Gasoline.EditorTools
                 Vector3 r0 = ctx.NodeRight(i), r1 = ctx.NodeRight(i + 1);
                 bool deck = IsElevatedDeck(i);
                 bool rail = i >= helixStart && i <= tougeEnd;
+                OnFloor(i);
 
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -152,6 +229,7 @@ namespace Gasoline.EditorTools
                     }
                 }
             }
+            OffFloor();
         }
 
         /// <summary>Face vertical entre a e b subindo "up". facesLeft: a normal aponta para a esquerda do sentido da pista.</summary>
@@ -294,6 +372,7 @@ namespace Gasoline.EditorTools
                 walked += Vector3.Distance(ctx.NodePos(i), ctx.NodePos(i + 1));
                 float side;
                 float radius = TurnRadius(i, out side);
+                OnFloor(i);
 
                 // chevrons na parte de fora das curvas de drift
                 if (radius < 60f && !(i > helixStart + 3 && i < helixEnd - 3 && i % 2 == 0))
@@ -320,14 +399,18 @@ namespace Gasoline.EditorTools
                 AddGlow(ctx.SidePoint(i, ls * (edge - 3f), 3f), new Color(1f, 0.85f, 0.75f) * 0.8f, 13f);
             }
 
+            OffFloor();
+
             // pórticos: avenida e expressa
             Vector3[] gantries = { new Vector3(42f, 0f, 0f), new Vector3(104f, 14f, 220f), new Vector3(0f, 14f, 218f) };
             for (int g = 0; g < gantries.Length; g++)
             {
                 int i = Nearest3D(gantries[g]);
+                OnFloor(i);
                 kit.Add("TK_Gantry", ctx.NodePos(i) + Vector3.down * 0.6f, Quaternion.LookRotation(-ctx.NodeFwd(i), Vector3.up), new Vector3(0.93f, 1.08f, 1f), Color.white);
             }
 
+            OffFloor();
             // faixas do cruzamento (scramble) e largada quadriculada
             Stripes(Nearest3D(new Vector3(188f, 0f, 0f)));
             Stripes(Nearest3D(new Vector3(245f, 0f, 62f)));
@@ -536,7 +619,11 @@ namespace Gasoline.EditorTools
             {
                 float a = i / 10f * Mathf.PI * 2f;
                 Vector3 p = c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 16.6f;
-                kit.Box(p + Vector3.up * 7f, new Vector3(1.4f, 14f, 1.4f), Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f), Conc, new Color(0.9f, 0.85f, 1f));
+                Quaternion turn = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f);
+                kit.Box(p + Vector3.up * 2.4f, new Vector3(1.4f, 4.8f, 1.4f), turn, Conc, new Color(0.9f, 0.85f, 1f));
+                OnSlab(7f);
+                kit.Box(p + Vector3.up * 9.4f, new Vector3(1.4f, 9.2f, 1.4f), turn, Conc, new Color(0.9f, 0.85f, 1f));
+                OffFloor();
             }
             for (int i = helixStart; i < helixEnd; i += 2) AddGlow(ctx.NodePos(i) + Vector3.up * 2f, Neon[i % 4 == 0 ? 0 : 1] * 0.7f, 14f);
         }
@@ -635,26 +722,35 @@ namespace Gasoline.EditorTools
 
             for (int k = 0; k < lines.Count; k++)
             {
-                Mesh mesh = BuildVisual(lines[k], tans[k], widths[k], ctx.blueprint.shoulderWidth, ctx.blueprint.shoulderDrop, k == 0 ? 0f : -0.012f);
-                mesh = MapAssets.SaveMesh(mesh, ctx.blueprint.trackId, "RoadVisual_" + k);
-                GameObject go = new GameObject("RoadVisual_" + k);
+                // a pista principal sai em pedaços onde passa por cima de outra; os metros seguem contínuos para as faixas casarem
+                List<int> cuts = k == 0 ? FloorCuts(0, lines[k].Count - 1) : new List<int> { 0, lines[k].Count - 1 };
+                float metres = 0f;
+                for (int c = 0; c + 1 < cuts.Count; c++)
+                {
+                int a = cuts[c], count = cuts[c + 1] - a + 1;
+                string name = k == 0 ? FloorRoadName("RoadVisual_0", a) : "RoadVisual_" + k;
+                Mesh mesh = BuildVisual(lines[k].GetRange(a, count), tans[k].GetRange(a, count), widths[k], ctx.blueprint.shoulderWidth, ctx.blueprint.shoulderDrop, k == 0 ? 0f : -0.012f, metres);
+                for (int i = a; i < cuts[c + 1]; i++) metres += Vector3.Distance(lines[k][i], lines[k][i + 1]);
+                mesh = MapAssets.SaveMesh(mesh, ctx.blueprint.trackId, name);
+                GameObject go = new GameObject(name);
                 go.transform.SetParent(ctx.trackRoot, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 MeshRenderer r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = m;
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 go.isStatic = true;
+                }
             }
         }
 
-        protected Mesh BuildVisual(List<Vector3> pts, List<Vector3> tans, float width, float shoulder, float drop, float lift)
+        protected Mesh BuildVisual(List<Vector3> pts, List<Vector3> tans, float width, float shoulder, float drop, float lift, float metres = 0f)
         {
             float half = width * 0.5f;
             float[] lat = { -half - shoulder, -half, -half * 0.66f, -half * 0.33f, 0f, half * 0.33f, half * 0.66f, half, half + shoulder };
             int cols = lat.Length;
             const int sub = 3;   // ~2 m por anel
             List<Vector3> v = new List<Vector3>(); List<Vector2> uv = new List<Vector2>(); List<Color> c = new List<Color>(); List<int> t = new List<int>();
-            float dist = 0f;
+            float dist = metres;
             for (int i = 0; i < pts.Count; i++)
                 for (int k = 0; k < (i == pts.Count - 1 ? 1 : sub); k++)
                 {

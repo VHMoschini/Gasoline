@@ -20,8 +20,8 @@ namespace Gasoline.EditorTools
         private const string MatPath = GasolineFXSetup.MatDir + "/NeonGlow.mat";
         private const float Reach = 48f;      // só o que está perto da pista ganha halo
 
-        private class Sign { public Vector3 c, n, x, y; public float w, h; public Color col; public bool point, lamp; public float road; }
-        private class Buf
+        internal class Sign { public Vector3 c, n, x, y; public float w, h; public Color col; public bool point, lamp; public float road; }
+        internal class Buf
         {
             public List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
             public List<Color> c = new List<Color>(); public List<Vector2> uv = new List<Vector2>();
@@ -94,7 +94,7 @@ namespace Gasoline.EditorTools
             return "[Glow] " + all.Count + " luzes, " + cards + " cartões em " + meshes + " malhas, " + pts.Count + " amostras na pista.";
         }
 
-        private static void Resample(List<TrackNode> nodes, bool closed, List<Vector3> pts, List<Vector3> rights)
+        internal static void Resample(List<TrackNode> nodes, bool closed, List<Vector3> pts, List<Vector3> rights)
         {
             float left = 0f;
             for (int i = 0; i < nodes.Count - (closed ? 0 : 1); i++)
@@ -111,7 +111,7 @@ namespace Gasoline.EditorTools
             }
         }
 
-        private static Material GlowMaterial()
+        internal static Material GlowMaterial()
         {
             Material m = AssetDatabase.LoadAssetAtPath<Material>(MatPath);
             if (m == null) { m = new Material(Shader.Find("Gasoline/NeonGlow")); AssetDatabase.CreateAsset(m, MatPath); }
@@ -237,7 +237,7 @@ namespace Gasoline.EditorTools
 
         // ------------------------------------------------------------------
 
-        private static int Card(Buf b, Sign s, Matrix4x4 local)
+        internal static int Card(Buf b, Sign s, Matrix4x4 local)
         {
             int cards = 0;
             if (s.lamp)
@@ -273,7 +273,7 @@ namespace Gasoline.EditorTools
         }
 
         /// <summary>Facho de luz no ar (tipo 2 do shader NeonGlow).</summary>
-        private static void Beam(Buf b, Matrix4x4 local, Vector3 from, Vector3 axis, float r0, float r1, float length, Color col)
+        internal static void Beam(Buf b, Matrix4x4 local, Vector3 from, Vector3 axis, float r0, float r1, float length, Color col)
         {
             int k = b.v.Count;
             col.a = 1f;
@@ -304,7 +304,7 @@ namespace Gasoline.EditorTools
         }
 
         /// <summary>Luz que chega ao carro a cada 4 m de pista, separada por lado.</summary>
-        private static void Bake(CityGlow glow, List<Sign> signs, List<Vector3> pts, List<Vector3> rights)
+        internal static void Bake(CityGlow glow, List<Sign> signs, List<Vector3> pts, List<Vector3> rights)
         {
             int n = pts.Count;
             glow.points = pts.ToArray(); glow.rights = rights.ToArray();

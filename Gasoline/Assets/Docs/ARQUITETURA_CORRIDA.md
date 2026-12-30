@@ -567,6 +567,24 @@ decoração.**
 - **Ajustar:** `shutter` (força) e `maxLength` (tamanho máximo) em `CameraBlur.cs`.
 - **Teste sem abrir a janela da Unity:** `BlurProbe.Batch` (comando no topo do arquivo) grava fotos com e sem, e a tela de opções.
 
+### Qualidade, resolução e contador de quadros
+
+- Opção QUALIDADE (AUTO, BAIXA, MÉDIA, ALTA) e botão VER QUADROS no mesmo painel. `GameSettings.Quality` e `ShowFps`, `PlayerPrefs`
+  `gasoline.quality`, `gasoline.qualityStep` e `gasoline.showFps`. Padrão: AUTO, contador desligado. Quem aplica é o `FX/GraphicsTuner.cs`.
+- **Baixa:** perfil Low, até 720 linhas. **Média:** Medium, até 1080. **Alta:** Very High (sombras), tela cheia. A resolução só muda em celular.
+- **AUTO:** aparelho com menos de 3,5 GB ou até 4 núcleos começa na Baixa, os outros na Média. Mede a corrida (20 s ou mais) e, abaixo de
+  50 quadros, desce um degrau (dois abaixo de 35) quando a próxima cena abre. Nunca sobe sozinha: tocar em AUTO de novo recomeça.
+- **Teste:** `QualityProbe.Batch` toca nos botões, confere o perfil e fotografa o painel.
+
+### Occlusion culling e blocos do cenário
+
+- `OcclusionTool.Batch` (comando no topo do arquivo) divide os blocos grandes do cenário em quadrados de 45 m e calcula o occlusion.
+  Sem dividir, o ganho é pequeno: um bloco de 130 m quase sempre tem alguma ponta à vista.
+- Só tampa a visão o que é opaco, parado e não pertence a nenhum script. Peça de evento, andar que some e transparente nunca tampam.
+- **Gerar o mapa de novo apaga os dois:** rodar a ferramenta outra vez na cena e conferir com `OcclusionProbe.Batch`, que corre a fase e
+  compara o mesmo quadro com e sem occlusion.
+- Os pedaços ficam em `Generated/Blocos/<cena>`, os dados em `Scenes/<cena>/OcclusionCullingData.asset`.
+
 ### Ícone do app
 
 - `ArtSource/Icone/icone.py` (Blender) gera parede e carro; `monta.ps1` junta e faz a folha de conferência. Copiar os PNGs para
@@ -601,11 +619,16 @@ decoração.**
 
 ## Reset de quem trava
 
-- `RaceDirector.ResetToTrack(p)` é a entrada única: automático, botão, tecla R e `RespawnZone`. `TrackReset` escolhe um
-  lugar livre no traçado, perto de onde o carro estava e nunca à frente, larga rolando a 50 km/h e deixa o carro
-  fantasma (pisca e atravessa os outros) por 1,6 s.
-- Travado = `stuckSeconds` (4 s) sem sair do lugar. Jogador: raio de 4 m, só contando com o acelerador apertado. Bot:
-  raio de 22 m sem avançar 12 m no traçado, para pegar quem fica indo e voltando contra o muro.
+- `RaceDirector.ResetToTrack(p)` é a entrada única: automático, botão, tecla R e `RespawnZone`. `TrackReset` escolhe o lugar, nunca à
+  frente, e deixa o carro fantasma (pisca e atravessa os outros) por 1,6 s.
+- **Jogador (`RoadAssist`):** volta ao andar menos de 2 m em 0,6 s, ou 0,8 s com o bico contra a pista (mais de 107°) sem estar avançando.
+  Só conta acelerando: freio e ré não. Opção VOLTAR À PISTA SOZINHO: 0,6, 1 ou 2 s (`gasoline.autoReset`).
+- **Onde o jogador volta:** meio da pista, virado para ela, com 36 m de reta livre, rolando a 80 km/h (rival: 50 km/h, pode ser fora do meio).
+- **`RaceParticipant.PlaceAt` gira a esfera junto com a carroceria.** Sem isso a dobradiça torcia o carro e ele renascia virado.
+- **De bico no muro com o volante virado** o `RoadAssist` descola o carro e gira. **Beirada:** o acostamento segura o que passa de 80 km/h; opção
+  FREIO NA BEIRADA (`gasoline.edgeSlow`): 180 km/h viram uns 158 (NORMAL) ou 132 (FORTE) em 0,7 s. Só o jogador.
+- Bot travado: raio de 22 m sem avançar 12 m no traçado por `stuckSeconds` (4 s), para pegar quem fica indo e voltando contra o muro.
+- **Teste:** `ResetProbe.Batch` (comando no topo do arquivo), nos cinco mapas.
 - Bot que trava três vezes seguidas volta alguns nós à frente, para passar do obstáculo.
 - `ResetCarButton` fica embaixo da pausa e mostra "PRESO?" quando o carro está quase parado. Vem com
   `MobileFlowSetup.InstallRaceMenus`; mapas antigos sem esse menu só têm o reset automático.
@@ -676,6 +699,7 @@ Nasceram simples, para comparar ideias de jogo. Avalanche e Cozinha já têm o v
 
 ## Pulo e turbo no ar
 
+- **Largada:** o medidor começa vazio para todos (`startMeter` 0 no `BoostCombat.asset`): nem pulo nem boost antes de carregar na pista.
 - **Regras:** 4,2 m de altura e 1,05 s no ar no NORMAL (BAIXO 76%, ALTO 135%), gasta 12% do medidor, espera de 1,5 s, sem direção no ar.
   Botão PULO ou tecla E. Muro alto continua segurando o carro. Os rivais não pulam.
 - **Impulso para a frente:** SEM, NORMAL (+9 m/s) ou FORTE (+16 m/s), nas opções. Só o jogador.
@@ -694,3 +718,40 @@ Nasceram simples, para comparar ideias de jogo. Avalanche e Cozinha já têm o v
 ## Carros, peças e status
 
 Ver [CARROS_E_PECAS.md](CARROS_E_PECAS.md): dez carros no mesmo prefab, peças compatíveis com todos, status e como refazer.
+
+## Torneio
+
+- **Regras:** `Economia.asset` guarda o número de corridas (4), os pontos por colocação (10/7/5/3/2/1) e o bônus final (1.500/700/300 moedas).
+  Empate: vale quem chegou na frente na última corrida.
+- **Pistas:** sorteadas, sem repetir, entre as que a escolha de fase mostra. Mapa novo na lista entra sozinho no sorteio.
+- **Estado:** `Race/Core/Tournament.cs`, salvo em `PlayerPrefs` `gasoline.tournament` depois de cada corrida. `Tournament.Racing` diz se a
+  corrida da cena vale pontos; uma corrida avulsa no meio do torneio não vale. Sair no meio de uma corrida não a pontua: ela recomeça.
+- **Telas:** `TournamentPanel` na escolha de fase (menu *Gasoline > Fluxo mobile > Instalar o torneio na escolha de fase*). O resultado e a pausa
+  de cada mapa se adaptam por código no `RaceHUD` e no `RacePauseMenu`, então mapa novo não precisa de nada.
+- **Teste:** `TournamentProbe`, numa cópia do projeto com outro `productName` (ele apaga o progresso salvo).
+
+## Ranking online
+
+- **Servidor:** projeto Supabase `jogo-de-perguntas`, schema próprio `gasoline`; o SQL é `Backend/ranking.sql`. Foi aplicado direto, sem
+  migration, para não entrar no histórico do outro jogo. O jogo só alcança as funções `public.gasoline_submit`, `gasoline_board` e `gasoline_rename`.
+- **Pista nova, ou número de voltas mudado:** acrescentar ou corrigir a linha em `gasoline.tracks`. Sem ela o servidor recusa e a placa não aparece.
+  Se o traçado mudar, os tempos antigos não valem mais: apagar os `gasoline.records` daquela pista.
+- **Cliente:** `Race/Core/OnlineRanking.cs`. O recorde é salvo antes no aparelho (`gasoline.ranking`) e enviado depois se não houver internet.
+  Jogador = id anônimo + segredo criado no aparelho; reinstalar o jogo cria outro jogador.
+- **Tela:** `RankingView`, prefab `Resources/Ranking` criado na hora (menu *Gasoline > Fluxo mobile > Recriar o ranking*).
+- **Trapaça:** o servidor barra só tempo impossível para o tamanho da pista. O tempo ainda vem do aparelho.
+- **Teste:** `RankingProbe`, numa cópia com outro `productName`; apagar o jogador de teste no fim.
+
+## Movimento das telas
+
+- **Motor:** `Scripts/UI/UIMotion.cs` (sem biblioteca). As animações somam um deslocamento ou uma escala ao lugar que a tela montou, no tempo real
+  (funcionam na pausa). `Enter`, `Pop`, `Punch`, `Shake`, `Hop` (objeto 3D), `Count`, `OpenPanel`/`ClosePanel`; `Finish(raiz)` leva tudo ao fim.
+- **Botões:** `ButtonFeel` entra sozinho em todo botão ao abrir a cena: afunda no toque e balança quando está bloqueado.
+- **Troca de tela:** `SceneLoader` escurece em 0,28 s e clareia em 0,4 s, cobrindo qualquer proporção. `Blink` faz o mesmo dentro da cena
+  (Oficina para Vendedor). O preto da abertura do menu é o `Overlay`, esticado na tela.
+- **Seleção:** moldura dourada e vizinhos apagados em `CarrouselItem`; barra dourada (`marker`) em `ObjectProfileController`.
+- **Resultado:** `ResultsReveal`, criado pelo `RaceHUD`: do último ao primeiro, título, moedas. Os botões valem desde o começo e um toque
+  mostra o resto na hora. Papel picado para o 1º; a placa entorta para o último.
+- **HUD:** o `RaceHUD` troca a letra padrão pela do menu ao abrir a corrida (`Resources/HudText.mat`, com contorno).
+- **Refazer nas cenas:** menu *Gasoline > Fluxo mobile > Aplicar os ajustes de animação nas telas* (`MobileFlowSetup.PatchMotion`).
+- **Teste:** `UIMotionProbe`, numa cópia com outro `productName`; mede a cobertura do preto e filma as telas (`-only menu,garagem,fase,corrida,podio,proporcoes`).

@@ -12,8 +12,11 @@ namespace Gasoline.Core
     /// </summary>
     public class TrackReset : MonoBehaviour
     {
-        public const float RollSpeed = 14f;
+        /// <summary>Velocidade (m/s) com que volta: os rivais e, mais embalado, o jogador.</summary>
+        public const float RollSpeed = 14f, PlayerRollSpeed = 22f;
         private const float GhostSeconds = 1.6f, GhostMax = 5f;
+        /// <summary>Reta livre (m) que o jogador precisa ter adiante ao voltar.</summary>
+        public const float ClearRun = 36f;
         private static readonly Collider[] Hits = new Collider[24];
 
         private RaceParticipant _self;
@@ -47,8 +50,9 @@ namespace Gasoline.Core
             Quaternion rot;
             FindSpot(track, cars, _self, start, out pos, out rot);
             _self.PlaceAt(pos, rot);
+            if (_self.car != null) _self.car.DrySlick();
 
-            Vector3 roll = rot * Vector3.forward * RollSpeed;
+            Vector3 roll = rot * Vector3.forward * (_self.IsLocalPlayer ? PlayerRollSpeed : RollSpeed);
             if (_self.bodyRigidbody != null) _self.bodyRigidbody.linearVelocity = roll;
             if (_self.sphereRigidbody != null) _self.sphereRigidbody.linearVelocity = roll;
             TrailRenderer[] trails = GetComponentsInChildren<TrailRenderer>(true);
@@ -77,6 +81,8 @@ namespace Gasoline.Core
         public static void FindSpot(TrackDefinition track, IReadOnlyList<RaceParticipant> cars, RaceParticipant who,
             int start, out Vector3 position, out Quaternion rotation)
         {
+            if (who.IsLocalPlayer && MiddleSpot(track, start, out position, out rotation)) return;
+
             position = track.GetActiveNode(start).position;
             int bestIndex = start;
             float bestRoom = -1f;
@@ -92,6 +98,52 @@ namespace Gasoline.Core
             }
             Vector3 ahead = track.GetActiveNode(bestIndex + 1).position - track.GetActiveNode(bestIndex).position;
             rotation = ahead.sqrMagnitude > 0.01f ? Quaternion.LookRotation(ahead) : who.transform.rotation;
+        }
+
+        /// <summary>
+        /// Lugar do jogador: sempre no meio da pista, de frente para ela e com reta livre adiante, para o carro
+        /// (que já larga rolando e pode acelerar sozinho) não bater de novo. Carro perto não importa: ele volta
+        /// fantasma. Devolve false se o meio está todo bloqueado.
+        /// </summary>
+        private static bool MiddleSpot(TrackDefinition track, int start, out Vector3 position, out Quaternion rotation)
+        {
+            float best = 0f;
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            for (int back = 0; back <= 8 && best < ClearRun; back++)
+            {
+                int at = start - back;
+                TrackNode n = track.GetActiveNode(at);
+                if (Blocked(n.position)) continue;
+                Vector3 aim = track.GetActiveNode(at + 2).position - n.position;
+                if (aim.sqrMagnitude < 0.01f) aim = n.forward;   // fim de uma pista ponto a ponto
+                float run = StraightRun(track, at, aim);
+                if (run <= best + 1f) continue;
+                best = run;
+                position = n.position;
+                rotation = Quaternion.LookRotation(aim);
+            }
+            return best > 0f;
+        }
+
+        /// <summary>Metros em linha reta, saindo do meio do nó, até a beirada ou até algo caído na pista.</summary>
+        private static float StraightRun(TrackDefinition track, int at, Vector3 aim)
+        {
+            Vector3 from = track.GetActiveNode(at).position;
+            aim.y = 0f;
+            aim.Normalize();
+            float run = 0f;
+            for (int i = 1; i <= 12 && run < ClearRun; i++)
+            {
+                TrackNode n = track.GetActiveNode(at + i);
+                Vector3 to = n.position - from;
+                to.y = 0f;
+                float ahead = Vector3.Dot(to, aim);
+                if (ahead <= run) return Mathf.Max(run, 1f);
+                if (Vector3.Distance(from + aim * ahead, from + to) > n.width * 0.5f - 2f || Blocked(n.position)) return Mathf.Max(run, 1f);
+                run = ahead;
+            }
+            return run;
         }
 
         private static float Room(IReadOnlyList<RaceParticipant> cars, RaceParticipant who, Vector3 point)

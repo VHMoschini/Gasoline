@@ -150,10 +150,20 @@ namespace Gasoline.Core
                                       checkpointsThisLap >= Mathf.CeilToInt(enabledCheckpointCount * 0.6f);
                 if (enoughProgress || lap == 0)
                     CompleteLap();
+                else
+                {
+                    // volta que não valeu: recomeça a conta, senão as ordens altas já tocadas
+                    // fariam ignorar todos os checkpoints das voltas seguintes, para sempre
+                    checkpointsThisLap = 0;
+                    lastCheckpointOrder = -1;
+                }
                 return;
             }
 
             if (checkpoint.order <= lastCheckpointOrder) return; // já passou / está voltando
+
+            // salto de mais de meia volta: carro jogado para a outra pista num cruzamento, não vale
+            if (checkpoint.order - Mathf.Max(0, lastCheckpointOrder) > Mathf.CeilToInt(enabledCheckpointCount * 0.5f)) return;
 
             lastCheckpointOrder = checkpoint.order;
             checkpointsThisLap++;
@@ -234,22 +244,37 @@ namespace Gasoline.Core
         /// <summary>Teleporta o carro para um ponto da pista e zera a inércia.</summary>
         public void PlaceAt(Vector3 target, Quaternion rotation)
         {
-            if (sphereRigidbody != null)
+            // A esfera é presa à carroceria por uma dobradiça no eixo das rodas: precisa girar junto. Girando só a
+            // carroceria, a junta torcia o carro de volta e ele renascia virado para trás ou para o muro.
+            Vector3 center = target + Vector3.up;
+            Vector3 bodyAt = center;
+            Quaternion ball = Quaternion.identity;
+            if (sphereRigidbody != null && bodyRigidbody != null)
             {
-                sphereRigidbody.linearVelocity = Vector3.zero;
-                sphereRigidbody.angularVelocity = Vector3.zero;
-                sphereRigidbody.position = target + Vector3.up * 1.0f;
+                ball = rotation * Quaternion.Inverse(bodyRigidbody.rotation) * sphereRigidbody.rotation;
+                HingeJoint axle = sphereRigidbody.GetComponent<HingeJoint>();
+                if (axle != null) bodyAt -= rotation * Vector3.Scale(axle.connectedAnchor, bodyRigidbody.transform.lossyScale);
             }
 
             if (bodyRigidbody != null)
             {
                 bodyRigidbody.linearVelocity = Vector3.zero;
                 bodyRigidbody.angularVelocity = Vector3.zero;
-                bodyRigidbody.position = target + Vector3.up * 1.0f;
+                bodyRigidbody.position = bodyAt;
                 bodyRigidbody.rotation = rotation;
             }
 
-            transform.SetPositionAndRotation(target + Vector3.up * 1.0f, rotation);
+            transform.SetPositionAndRotation(bodyAt, rotation);
+
+            // depois da raiz: a esfera é filha dela
+            if (sphereRigidbody != null)
+            {
+                sphereRigidbody.linearVelocity = Vector3.zero;
+                sphereRigidbody.angularVelocity = Vector3.zero;
+                sphereRigidbody.position = center;
+                sphereRigidbody.rotation = ball;
+                sphereRigidbody.transform.SetPositionAndRotation(center, ball);
+            }
 
             // Sem isto a dica ficava no ponto da queda. Com pista sobre pista (espiral) o carro
             // renascia "5 m abaixo do traçado" e entrava em respawn infinito.

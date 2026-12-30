@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: NV_saopaulo_Flood
+  m_Shader: {fileID: 4800000, guid: 881245e6d3a5b43c09ea391bd2e66239, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Noise:
+        m_Texture: {fileID: 2800000, guid: 5ea14a2c0124e4011b7b4f69fb8bfb25, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Glint: 0.28
+    - _Rain: 1
+    - _Scale: 0.22
+    m_Colors:
+    - _Deep: {r: 0.14117648, g: 0.27058825, b: 0.2901961, a: 1}
+    - _Far: {r: 0.6039216, g: 0.5411765, b: 0.47058824, a: 1}
+    - _Flow: {r: -0.993, g: 0.12, b: 6, a: 0}
+    - _Foam: {r: 0.93333334, g: 0.9647059, b: 0.9607843, a: 1}
+    - _Shallow: {r: 0.42745098, g: 0.52156866, b: 0.4745098, a: 1}
+    - _SkyHigh: {r: 0.37254903, g: 0.44313726, b: 0.5176471, a: 1}
+    - _SkyLow: {r: 0.6627451, g: 0.72156864, b: 0.76862746, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

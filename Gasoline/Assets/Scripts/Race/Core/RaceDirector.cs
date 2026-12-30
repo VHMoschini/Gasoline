@@ -57,7 +57,7 @@ namespace Gasoline.Core
         private StateMachine<RaceDirector> _machine;
         private int _finishedCount;
         private int _countdownShown = -1;
-        private bool _introHeld, _rewarded;
+        private bool _introHeld, _rewarded, _scored, _reported;
 
         public IReadOnlyList<RaceParticipant> Participants { get { return _participants; } }
         public string Phase { get { return _machine != null ? _machine.CurrentId : RacePhase.Loading; } }
@@ -361,6 +361,11 @@ namespace Gasoline.Core
                 // é larga, e avançar no traçado também conta. O jogador pode estar rodando de propósito
                 // num canto, então para ele vale só o raio curto, e só se estiver tentando andar.
                 bool human = p.IsLocalPlayer;
+                if (human && raceTime > 1.5f && RoadAssist.Of(p).WantsReset(track, dt))
+                {
+                    ResetToTrack(p);
+                    continue;
+                }
                 float timer;
                 _stuckTimers.TryGetValue(p, out timer);
                 Vector3 anchor;
@@ -415,6 +420,7 @@ namespace Gasoline.Core
             _offTrackTimers[p] = 0f;
             _stuckAnchors[p] = p.transform.position;
             _stuckProgress[p] = p.Progress;
+            if (p.IsLocalPlayer) RoadAssist.Of(p).Clear();
         }
 
         /// <summary>
@@ -486,6 +492,9 @@ namespace Gasoline.Core
 
         private void BuildResults()
         {
+            // no torneio vale a ordem de quando o jogador chegou, a mesma que deu os pontos
+            if (_scored) return;
+
             UpdatePositions();
 
             RaceResults results = new RaceResults();
@@ -516,6 +525,16 @@ namespace Gasoline.Core
             // o último rival a chegar monta o resultado de novo: o prêmio é um só
             if (!_rewarded) PlayerDatabase.AddCoins(results.coins);
             _rewarded |= results.coins > 0;
+            if (!_reported && results.playerPlace > 0 && LocalPlayer.finished)
+            {
+                _reported = true;
+                OnlineRanking.Report(results, TotalLaps, track != null && track.pointToPoint);
+            }
+            if (Tournament.Racing)
+            {
+                _scored = true;
+                Tournament.Record(results);
+            }
         }
     }
 }

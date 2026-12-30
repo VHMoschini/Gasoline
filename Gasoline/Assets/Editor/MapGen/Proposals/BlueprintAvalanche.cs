@@ -69,19 +69,13 @@ namespace Gasoline.EditorTools
             K.Wall(ctx, "EndBottom", ctx.SidePoint(ctx.NodeCount - 1, -w), ctx.SidePoint(ctx.NodeCount - 1, w), 4f, ctx.wallMaterial, ctx.trackRoot);
 
             _dresser = new AvalancheDresser(ctx, Start, RunOut);
+            // pista inteira congelada em quatro trechos, da saída da curva até a próxima
+            float total = ctx.MetersAt(ctx.NodeCount - 1); List<Vector2> ice = new List<Vector2>();
+            foreach (Vector2 t in new[] { new Vector2(0.155f, 110f), new Vector2(0.33f, 140f), new Vector2(0.62f, 150f), new Vector2(0.80f, 130f) }) ice.Add(new Vector2(t.x * total - t.y * 0.5f, t.x * total + t.y * 0.5f));
+            _dresser.iceStretches = ice.ToArray();
             _dresser.Dress();
-
-            // gelo na saída de três curvas
-            Material ice = ToyBatcher.Mat(AvalancheDresser.Dir, "AV_Ice", "Gasoline/ToyKit");
-            ToyBatcher patch = new ToyBatcher(AvalancheDresser.Dir, "AvalancheKit.fbx", "AV_", "AV_Kit", 9999f);
-            foreach (float t in new[] { 0.33f, 0.62f, 0.80f })
-            {
-                int n = ctx.NodeAt(t);
-                K.Slippery(ctx, "Ice_" + n, ctx.NodePos(n), ctx.NodeFwd(n), new Vector2(11f, 20f), 0.5f, ctx.wallMaterial);
-                Object.DestroyImmediate(ctx.trackRoot.Find("Ice_" + n).gameObject);
-                patch.Puddle(ctx.NodePos(n) + Vector3.up * 0.06f, ctx.NodeFwd(n), 5.5f, 10f, new Color(0.45f, 0.85f, 1f), new Color(0.93f, 0.99f, 1f), 1f, n);
-            }
-            patch.Flush(ctx.blueprint.trackId, ctx.decorRoot, "Ice", ice);
+            IceRoad road = ctx.PlaceEmpty("ICE", Vector3.zero, Quaternion.identity, ctx.eventsRoot).AddComponent<IceRoad>();
+            road.track = ctx.track; road.stretches = _dresser.iceStretches;
         }
 
         private static void BuildEvents(MapBuildContext ctx)
@@ -93,7 +87,7 @@ namespace Gasoline.EditorTools
             s.finishAt = ctx.MetersAt(ctx.NodeCount - 1) - RunOut;
 
             GameObject ball = _dresser.Ball(root.transform);
-            s.ball = ball.transform;
+            s.ball = ball.transform; s.wake = _dresser.Wake(root.transform);
             ball.transform.position = ctx.NodePos(1) + Vector3.up * 5f;
             ball.transform.localScale = Vector3.one * 10f;
 
@@ -104,9 +98,9 @@ namespace Gasoline.EditorTools
                 ParticleSystem ps = fx.AddComponent<ParticleSystem>();
                 ParticleSystem.MainModule main = ps.main;
                 main.startLifetime = 1.1f; main.startSpeed = 13f; main.startSize = new ParticleSystem.MinMaxCurve(3f, 7f);
-                main.startColor = new Color(1f, 1f, 1f, 0.75f); main.maxParticles = 60; main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startColor = new Color(1f, 1f, 1f, 0.75f); main.maxParticles = 90; main.simulationSpace = ParticleSystemSimulationSpace.World;
                 main.gravityModifier = 0.4f;
-                ParticleSystem.EmissionModule e = ps.emission; e.rateOverTime = 32f;
+                ParticleSystem.EmissionModule e = ps.emission; e.rateOverTime = 55f;
                 ParticleSystem.ShapeModule sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 38f; sh.radius = 6f;
                 fx.GetComponent<ParticleSystemRenderer>().sharedMaterial = smoke;
                 s.spray = ps;

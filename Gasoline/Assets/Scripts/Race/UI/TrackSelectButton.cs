@@ -48,10 +48,15 @@ namespace Gasoline.UI
             RaceSession.LapsOverride = laps > 0 ? laps : entry.recommendedLaps;
             RaceSession.GridSizeOverride = gridSize;
 
+            Load(entry.sceneName);
+        }
+
+        public void Load(string scene)
+        {
             if (sceneLoader == null) sceneLoader = FindFirstObjectByType<SceneLoader>();
 
-            if (sceneLoader != null) sceneLoader.FadeToLevel(entry.sceneName);
-            else SceneManager.LoadScene(entry.sceneName);
+            if (sceneLoader != null) sceneLoader.FadeToLevel(scene);
+            else SceneManager.LoadScene(scene);
         }
 
         /// <summary>Só seleciona, sem carregar (para telas com botão "Correr" separado).</summary>

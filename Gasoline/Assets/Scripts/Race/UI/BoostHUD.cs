@@ -82,7 +82,7 @@ namespace Gasoline.UI
             if (jumpFill != null && _car.Jump != null)
             {
                 float ready = _car.Jump.Ready01;
-                jumpFill.fillAmount = ready;
+                jumpFill.fillAmount = Mathf.Min(ready, _car.Meter / Mathf.Max(0.01f, _car.Config.jumpCost));   // na largada enche junto com o medidor
                 jumpGroup.alpha = _car.Jump.CanAfford && ready >= 1f ? 1f : 0.45f;
             }
 

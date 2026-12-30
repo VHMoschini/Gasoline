@@ -38,6 +38,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Base: 0.75
+    - _Fade: 1
     - _Pool: 1.2
     - _Reflect: 1.1
     m_Colors: []

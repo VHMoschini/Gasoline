@@ -22,6 +22,14 @@ namespace Gasoline.UI
             Load(SceneManager.GetActiveScene().name);
         }
 
+        /// <summary>Próxima corrida do torneio; sem nenhuma por fazer, volta à tela do torneio.</summary>
+        public void NextTournamentRace()
+        {
+            string scene = Tournament.PrepareNext();
+            Tournament.OpenOnStageSelect = scene == null;
+            Load(scene ?? stageSelectScene);
+        }
+
         public void GoToMenu()
         {
             Load(menuScene);

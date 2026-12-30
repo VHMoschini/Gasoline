@@ -241,8 +241,8 @@ namespace Gasoline.EditorTools
             new Vector3(102.00f, 13.68f, 92.00f), new Vector3(96.00f, 12.91f, 93.00f), new Vector3(90.00f, 12.12f, 94.00f), new Vector3(84.00f, 11.34f, 95.00f),
             new Vector3(77.71f, 11.00f, 95.29f), new Vector3(71.43f, 11.00f, 95.57f), new Vector3(65.14f, 11.00f, 95.86f), new Vector3(58.86f, 11.00f, 96.14f),
             new Vector3(52.57f, 11.00f, 96.43f), new Vector3(46.29f, 11.00f, 96.71f), new Vector3(40.00f, 11.00f, 97.00f), new Vector3(34.29f, 11.00f, 96.86f),
-            new Vector3(28.57f, 11.00f, 96.71f), new Vector3(22.86f, 11.00f, 96.57f), new Vector3(17.14f, 11.00f, 96.43f), new Vector3(11.43f, 11.00f, 96.29f),
-            new Vector3(5.71f, 11.00f, 96.14f), new Vector3(0.00f, 11.00f, 96.00f), new Vector3(-6.00f, 11.83f, 95.67f), new Vector3(-12.00f, 13.17f, 95.33f),
+            new Vector3(28.57f, 11.15f, 96.71f), new Vector3(22.86f, 11.70f, 96.57f), new Vector3(17.14f, 12.35f, 96.43f), new Vector3(11.43f, 13.00f, 96.29f),
+            new Vector3(5.71f, 13.60f, 96.14f), new Vector3(0.00f, 13.92f, 96.00f), new Vector3(-6.00f, 14.00f, 95.67f), new Vector3(-12.00f, 14.00f, 95.33f),
         };
 
         public static readonly Vector3[] KitchenChair =

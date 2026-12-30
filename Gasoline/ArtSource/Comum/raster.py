@@ -1,5 +1,5 @@
 # Desenho 2D so com numpy + Blender (sem Pillow). y cresce para cima, imagens em float 0..1 (linha 0 embaixo).
-import bpy,numpy as np
+import os,bpy,numpy as np
 def fbm(rng,h,w,fy,fx,o=4):
     r=np.zeros((h,w));a=1
     for k in range(o):
@@ -26,7 +26,7 @@ def ellipse(img,cx,cy,rx,ry,c,rot=0,wrap=False):
     q=np.arange(0,2*np.pi,.22);x=rx*np.cos(q);y=ry*np.sin(q);poly(img,np.stack([cx+x*np.cos(rot)-y*np.sin(rot),cy+x*np.sin(rot)+y*np.cos(rot)],1),c,wrap)
 def text(img,s,cx,cy,h,c,font='ariblk.ttf',rot90=False):
     """Texto centrado; h = altura da maiuscula em pixels. rot90 = transposto: topo da letra para +x, leitura para +y (muro visto da esquerda)."""
-    cu=bpy.data.curves.new('t','FONT');cu.body=s;cu.font=bpy.data.fonts.load('C:/Windows/Fonts/'+font,check_existing=True);cu.size=1;cu.align_x='CENTER';cu.resolution_u=4
+    cu=bpy.data.curves.new('t','FONT');cu.body=s;cu.font=bpy.data.fonts.load('C:/Windows/Fonts/'+font if os.path.exists('C:/Windows/Fonts/'+font) else '/System/Library/Fonts/Supplemental/Arial Black.ttf',check_existing=True);cu.size=1;cu.align_x='CENTER';cu.resolution_u=4
     o=bpy.data.objects.new('t',cu);bpy.context.scene.collection.objects.link(o);g=bpy.context.evaluated_depsgraph_get();me=o.evaluated_get(g).to_mesh()
     v=np.array([q.co[:2] for q in me.vertices]);k=h/.72;v=(v-np.array([(v[:,0].max()+v[:,0].min())/2,.36]))*k
     if rot90:v=np.stack([v[:,1],v[:,0]],1)

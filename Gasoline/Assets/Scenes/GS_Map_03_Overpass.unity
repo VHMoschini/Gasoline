@@ -161369,6 +161369,7 @@ MonoBehaviour:
   mass: 180
   downwardImpulse: 300
   addRigidbodyIfMissing: 1
+  loose: 1
   shakePerImpact: 0.3
   despawnAfter: 0
 --- !u!4 &1508467958

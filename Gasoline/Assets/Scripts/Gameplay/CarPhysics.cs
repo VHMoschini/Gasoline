@@ -97,6 +97,12 @@ public class CarPhysics : MonoBehaviour
 
     /// <summary>Velocidade máxima já com os modificadores de pista e o boost aplicados.</summary>
     public float EffectiveMaxSpeed { get { return MaxSpeed * Mathf.Max(0.1f, SpeedMultiplier); } }
+
+    /// <summary>
+    /// Volante mínimo ao acelerar quase parado (0 = desligado). A curva do volante vale zero com o carro
+    /// parado: de bico no muro ele não virava e só saía de ré. O RoadAssist liga para o jogador.
+    /// </summary>
+    [System.NonSerialized] public float crawlSteer;
     private Vector3 origin;
 
     [Header("Aderência e drift (modo Velocity)")]
@@ -127,6 +133,78 @@ public class CarPhysics : MonoBehaviour
 
     private float _driftBlend, _fullSteerTime;
 
+    // ---- gelo e óleo ----
+    /// <summary>Quanto do atrito do pneu sobra no piso totalmente liso.</summary>
+    private const float SlickGrip = 0.1f;
+    /// <summary>Quanto do volante, da aceleração e do freio sobra no piso totalmente liso.</summary>
+    private const float SlickSteer = 0.7f, SlickAccel = 0.12f, SlickBrake = 0.2f;
+    /// <summary>Ângulo (graus) de escorregão em que o volante para de abrir mais o carro: ele desliza sem rodar.</summary>
+    private const float SlickOpenFrom = 12f, SlickOpenTo = 32f;
+
+    private float _slick, _slickGoal, _slickUntil;
+
+    /// <summary>Quanto o carro está escorregando agora: 0 normal, 1 óleo puro.</summary>
+    public float Slipperiness { get { return _slick; } }
+
+    /// <summary>
+    /// O carro está em cima de gelo ou óleo. Chamar a cada passo da física enquanto estiver; depois de sair o pneu
+    /// ainda fica liso por um instante e o atrito volta aos poucos. Só tira atrito: nada empurra nem gira o carro.
+    /// Ele segue na direção em que já ia, e volante, acelerador e freio rendem menos.
+    /// </summary>
+    public void Slick(float amount, float linger)
+    {
+        _slickGoal = Mathf.Clamp01(amount);
+        _slickUntil = Mathf.Max(_slickUntil, Time.time + linger);
+    }
+
+    /// <summary>Volta ao normal na hora (carro recolocado na pista).</summary>
+    public void DrySlick() { _slick = 0f; _slickUntil = -1f; }
+
+    /// <summary>Atualiza o quanto o piso está liso e devolve o volante que vale neste passo.</summary>
+    private float UpdateSlick(float dt)
+    {
+        bool on = Time.time < _slickUntil;
+        _slick = Mathf.MoveTowards(_slick, on ? _slickGoal : 0f, (on ? 9f : 1.6f) * dt);
+        if (_slick <= 0f) return horizontalInput;
+
+        float hold = Mathf.Lerp(1f, SlickSteer, _slick);
+        // virar para o lado que abre ainda mais o escorregão perde força; virar contra ele continua valendo
+        if (horizontalInput * carVelocity.x < 0f && carVelocity.z > 0f)
+        {
+            float open = Mathf.Atan2(Mathf.Abs(carVelocity.x), carVelocity.z) * Mathf.Rad2Deg;
+            hold *= 1f - _slick * Mathf.InverseLerp(SlickOpenFrom, SlickOpenTo, open);
+        }
+        return horizontalInput * hold;
+    }
+
+    /// <summary>
+    /// O atrito da esfera com o chão também cai. Sem isso o contato continuava segurando o carro e puxando o movimento
+    /// de volta para o bico, mesmo com o pneu liso.
+    /// </summary>
+    private void SlickContact()
+    {
+        if (_ownFriction == null) return;
+        bool slick = _slick > 0f;
+        if (slick)
+        {
+            // a combinação normal pega o maior atrito dos dois, e aí o do chão valeria sempre
+            _ownFriction.frictionCombine = PhysicsMaterialCombine.Minimum;
+            float left = Mathf.Pow(SlickGrip, _slick);
+            _ownFriction.dynamicFriction *= left;
+            _ownFriction.staticFriction = _dryStatic * left;
+        }
+        else if (_slickContact)
+        {
+            _ownFriction.frictionCombine = _dryCombine;
+            _ownFriction.staticFriction = _dryStatic;
+        }
+        _slickContact = slick;
+    }
+
+    private bool _slickContact;
+    private float _dryStatic;
+    private PhysicsMaterialCombine _dryCombine;
+
     /// <summary>O carro está em drift (freio de mão com volante, ou volante cheio sustentado).</summary>
     public bool IsDrifting { get; private set; }
 
@@ -147,6 +225,7 @@ public class CarPhysics : MonoBehaviour
         foreach (Collider c in rb.GetComponents<Collider>())
             if (c.sharedMaterial == shared) c.sharedMaterial = _ownFriction;
         frictionMaterial = _ownFriction;
+        _dryStatic = shared.staticFriction; _dryCombine = shared.frictionCombine;
     }
 
     private void OnDestroy()
@@ -245,7 +324,7 @@ public class CarPhysics : MonoBehaviour
     {
         carVelocity = carBody.transform.InverseTransformDirection(carBody.linearVelocity);
 
-        if (Mathf.Abs(carVelocity.x) > 0)
+        if (Mathf.Abs(carVelocity.x) > 0 || _slickContact)
         {
 
             frictionMaterial.dynamicFriction =
@@ -256,6 +335,8 @@ public class CarPhysics : MonoBehaviour
         bool onGround = grounded();
         bool arcade = arcadeHandling && movementMode == MovementMode.Velocity;
         if (arcade) UpdateDrift(onGround);
+        float steerNow = arcade ? UpdateSlick(Time.fixedDeltaTime) : horizontalInput;
+        SlickContact();
 
         if (onGround)
         {
@@ -267,14 +348,19 @@ public class CarPhysics : MonoBehaviour
                 // devagar o volante vira por inteiro (manobra, sair do muro)
                 float gripped = Mathf.Lerp(1f, gripSteer, Mathf.InverseLerp(8f, 25f, carVelocity.magnitude));
                 TurnMultiplyer *= Mathf.Lerp(gripped, driftSteer, _driftBlend);
+                if (crawlSteer > 0f && verticalInput > 0.1f && carVelocity.magnitude < 6f)
+                {
+                    TurnMultiplyer = Mathf.Max(TurnMultiplyer, crawlSteer);
+                    sign = 1f;   // encostado no muro a velocidade treme em volta de zero e o volante invertia
+                }
             }
             if (verticalInput > 0.1f || carVelocity.z > 1)
             {
-                carBody.AddTorque(Vector3.up * horizontalInput * sign * turn * 100 * TurnMultiplyer);
+                carBody.AddTorque(Vector3.up * steerNow * sign * turn * 100 * TurnMultiplyer);
             }
             else if (verticalInput < -0.1f || carVelocity.z < -1)
             {
-                carBody.AddTorque(Vector3.up * horizontalInput * sign * turn * 100 * TurnMultiplyer);
+                carBody.AddTorque(Vector3.up * steerNow * sign * turn * 100 * TurnMultiplyer);
             }
 
 
@@ -367,17 +453,17 @@ public class CarPhysics : MonoBehaviour
         Vector3 delta = Vector3.zero;
 
         // lado
-        float grip = Mathf.Lerp(gripRate, driftGripRate, _driftBlend) * Mathf.Max(0.05f, gripMultiplier);
+        float grip = Mathf.Lerp(gripRate, driftGripRate, _driftBlend) * Mathf.Max(0.05f, gripMultiplier) * Mathf.Pow(SlickGrip, _slick);
         delta.x = -local.x * (1f - Mathf.Exp(-grip * dt));
 
         // frente
         bool handbrake = handbrakeInput > 0.1f;
-        float accelRate = accelaration / 20f;
-        float topSpeed = EffectiveMaxSpeed * Mathf.Lerp(1f, driftSpeed, _driftBlend);
+        float accelRate = accelaration / 20f * Mathf.Lerp(1f, SlickAccel, _slick), brake = brakeDecel * Mathf.Lerp(1f, SlickBrake, _slick);
+        float topSpeed = EffectiveMaxSpeed * Mathf.Lerp(1f, driftSpeed, _driftBlend * (1f - _slick));   // no liso o carro não perde o embalo
         if (verticalInput > 0.1f)
         {
             if (local.z < -1f)
-                delta.z = brakeDecel * dt;
+                delta.z = brake * dt;
             else
                 delta.z = (verticalInput * topSpeed - local.z) * accelRate * dt;
 
@@ -391,14 +477,14 @@ public class CarPhysics : MonoBehaviour
         else if (verticalInput < -0.1f)
         {
             if (local.z > 1f)
-                delta.z = -Mathf.Min(local.z, brakeDecel * -verticalInput * dt);
+                delta.z = -Mathf.Min(local.z, brake * -verticalInput * dt);
             else
                 delta.z = (verticalInput * MaxSpeed * 0.35f - local.z) * accelRate * 2.5f * dt;
         }
 
         // freio de mão sem drift (reto ou sem acelerador) é só um freio mais fraco
         if (handbrake && (!IsDrifting || verticalInput < 0.1f))
-            delta.z = -Mathf.Clamp(local.z, -brakeDecel * 0.6f * dt, brakeDecel * 0.6f * dt);
+            delta.z = -Mathf.Clamp(local.z, -brake * 0.6f * dt, brake * 0.6f * dt);
 
         // Acelerando, segura o carro no chão nas cristas (igual à física antiga). Com boost
         // não segura: é o que deixa a rampa da Rodovia virar salto na velocidade menor.

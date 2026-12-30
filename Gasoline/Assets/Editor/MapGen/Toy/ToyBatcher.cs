@@ -26,13 +26,16 @@ namespace Gasoline.EditorTools
         private readonly float _cell;
         public readonly Material material;
         public int Triangles;
+        /// <summary>Triângulos por peça, para saber onde cortar.</summary>
+        public readonly Dictionary<string, int> Used = new Dictionary<string, int>();
+        public string Heaviest(int n) { List<KeyValuePair<string, int>> l = new List<KeyValuePair<string, int>>(Used); l.Sort((a, b) => b.Value.CompareTo(a.Value)); string t = ""; for (int i = 0; i < Mathf.Min(n, l.Count); i++) t += l[i].Key + " " + l[i].Value / 1000 + "k  "; return t; }
         /// <summary>Fase do pulo da torcida para as próximas peças (uv2.x). Só o material com _Hop usa.</summary>
         public float phase;
 
-        public ToyBatcher(string dir, string fbx, string prefix, string matName, float cell)
+        public ToyBatcher(string dir, string fbx, string prefix, string matName, float cell, string shader = "Gasoline/ToyKit")
         {
             _dir = dir; _prefix = prefix; _cell = cell;
-            material = Mat(dir, matName, "Gasoline/ToyKit");
+            material = Mat(dir, matName, shader);
             ModelImporter mi = AssetImporter.GetAtPath(dir + fbx) as ModelImporter;
             if (mi != null && (!mi.isReadable || mi.importAnimation || mi.materialImportMode != ModelImporterMaterialImportMode.None))
             {
@@ -61,6 +64,15 @@ namespace Gasoline.EditorTools
             if (m == null) { m = new Material(Shader.Find(shader)); AssetDatabase.CreateAsset(m, path); }
             else if (m.shader.name != shader) m.shader = Shader.Find(shader);
             EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Material com grão, reflexo e luz por pixel (Gasoline/ToyFine).</summary>
+        public static Material Fine(string dir, string name, float grain = 0.22f, float wear = 0.25f, float gloss = 1f, float wind = 0f)
+        {
+            Material m = Mat(dir, name, "Gasoline/ToyFine");
+            m.SetTexture("_Detail", ToyBake.Texture("Assets/Art/Toy/Toy_Detail.png"));
+            m.SetFloat("_Grain", grain); m.SetFloat("_Wear", wear); m.SetFloat("_Gloss", gloss); m.SetFloat("_Wind", wind);
             return m;
         }
 
@@ -101,6 +113,7 @@ namespace Gasoline.EditorTools
                 b.t.Add(start + s.t[i]); b.t.Add(start + s.t[flip ? i + 2 : i + 1]); b.t.Add(start + s.t[flip ? i + 1 : i + 2]);
             }
             Triangles += s.t.Count / 3;
+            int had; Used.TryGetValue(name, out had); Used[name] = had + s.t.Count / 3;
         }
 
         public void Add(string name, Vector3 pos, Quaternion rot, float scale = 1f, float tint = 1f) { Add(name, pos, rot, Vector3.one * scale, tint); }

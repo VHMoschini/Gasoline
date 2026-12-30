@@ -47,5 +47,20 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/GS_Map_09_Cozinha.unity
     guid: 0ea8b9424ea06a14eac157a7064bbcbb
+  - enabled: 1
+    path: Assets/Scenes/GS_Map_10_SaoPaulo.unity
+    guid: 406c91cb722c04229af33a07213940b0
+  - enabled: 1
+    path: Assets/Scenes/GS_Map_11_Riviera.unity
+    guid: 7243667868f194ef98f7fa8bdb048879
+  - enabled: 1
+    path: Assets/Scenes/GS_Map_12_Atlantida.unity
+    guid: 8c505645b110f44ac93c69a595c429be
+  - enabled: 1
+    path: Assets/Scenes/GS_Map_13_Lua.unity
+    guid: 124c3effe6f8249409e5aeb1dfe0470b
+  - enabled: 1
+    path: Assets/Scenes/GS_Map_14_Pinball.unity
+    guid: ad0c9b57df13d4db0890e01a2a085368
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

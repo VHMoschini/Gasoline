@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AT_Skin
+  m_Shader: {fileID: 4800000, guid: 64dc1ce3b7e4c444d88a91e824657eec, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _CAUSTICS
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Detail:
+        m_Texture: {fileID: 2800000, guid: 0d0fbaf757b2e421082b51e164072c1f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Mats:
+        m_Texture: {fileID: 18700000, guid: 188a9e529543a46c48b37b5b17c9fd74, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Noise:
+        m_Texture: {fileID: 2800000, guid: 5ea14a2c0124e4011b7b4f69fb8bfb25, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Brush: 0
+    - _Caustic: 0.5
+    - _Gloss: 1.5
+    - _Grain: 0
+    - _Hop: 0
+    - _Macro: 0.16
+    - _Relief: 1.1
+    - _Rim: 0.55
+    - _Tex: 0.75
+    - _Tile: 7
+    - _UseCaustics: 1
+    - _Wear: 0
+    - _Wind: 0
+    m_Colors:
+    - _EnvHigh: {r: 0.89411765, g: 0.9843137, b: 1, a: 1}
+    - _EnvLow: {r: 0.41568628, g: 0.16470589, b: 0.44705883, a: 1}
+    - _Warm: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

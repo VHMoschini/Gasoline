@@ -31,8 +31,17 @@ namespace Gasoline.UI
 
         private readonly List<TrackCatalogEntry> _tracks = new List<TrackCatalogEntry>();
         private int _index;
+        private RankingView _ranking;
+        private Image _leaving;
 
-        private void Start()
+        [Tooltip("Torneio, aberto por cima desta tela.")]
+        public TournamentPanel tournament;
+
+        /// <summary>Pistas liberadas, na ordem da tela.</summary>
+        public IReadOnlyList<TrackCatalogEntry> Tracks { get { return _tracks; } }
+
+        // antes do Start do TournamentPanel, que usa a lista
+        private void Awake()
         {
             for (int i = 0; i < trackIds.Count; i++)
             {
@@ -50,9 +59,33 @@ namespace Gasoline.UI
 
         private void Update()
         {
+            if (tournament != null && tournament.IsOpen || _ranking != null && _ranking.IsOpen) return;
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) Previous();
             if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) Next();
             if (Input.GetKeyDown(KeyCode.Return)) Race();
+        }
+
+        private void Start()
+        {
+            OnlineRanking.Flush();
+            Transform safe = nameText.transform.parent;
+            // o CORRER primeiro: já está no lugar quando a tela termina de clarear
+            string[] names = { "Bt_Race", "Bt_Tournament", "Bt_Back", "Bt_Ranking", "PagePlate", "Title", "StageName", "StageInfo", "StageDescription" };
+            Vector2[] from = { Vector2.down * 260f, Vector2.down * 260f, Vector2.up * 200f, Vector2.up * 200f, Vector2.up * 200f,
+                               Vector2.left * 300f, Vector2.left * 300f, Vector2.left * 300f, Vector2.left * 300f };
+            for (int i = 0; i < names.Length; i++)
+            {
+                Transform t = safe.Find(names[i]);
+                if (t != null) UIMotion.Enter(t, from[i], 0.04f + i * 0.03f, 0.32f);
+            }
+        }
+
+        /// <summary>Ranking da pista que está na tela.</summary>
+        public void OpenRanking()
+        {
+            if (_tracks.Count == 0) return;
+            _ranking = RankingView.For(transform);
+            _ranking.Open(_tracks[_index].trackId, _tracks[_index].displayName, _tracks[_index].pointToPoint);
         }
 
         public void Previous() { Step(-1); }
@@ -70,7 +103,34 @@ namespace Gasoline.UI
         {
             if (_tracks.Count < 2) return;
             _index = (_index + dir + _tracks.Count) % _tracks.Count;
+            Leave();
             Show();
+
+            // a foto nova chega um pouco maior e assenta; os textos vêm do lado da seta
+            UIMotion.Settle(preview.transform, 1.08f);
+            Vector2 side = new Vector2(120f * dir, 0f);
+            UIMotion.Enter(nameText, side, 0f, 0.26f);
+            UIMotion.Enter(infoText, side, 0.04f, 0.26f);
+            UIMotion.Enter(descriptionText, side, 0.08f, 0.26f);
+            UIMotion.Punch(pageText.transform, 0.3f);
+            UIMotion.Punch((dir > 0 ? nextArrow : previousArrow).transform, 0.18f);
+        }
+
+        /// <summary>A foto que estava na tela fica por cima e some, em vez de trocar seca.</summary>
+        private void Leave()
+        {
+            if (_leaving == null)
+            {
+                _leaving = Instantiate(preview, preview.transform.parent);
+                _leaving.name = "PreviewSaindo";
+                _leaving.transform.SetSiblingIndex(preview.transform.GetSiblingIndex() + 1);
+            }
+            Image gone = _leaving;
+            gone.sprite = preview.sprite;
+            gone.enabled = preview.enabled;
+            gone.GetComponent<AspectRatioFitter>().aspectRatio = previewFitter.aspectRatio;
+            gone.gameObject.SetActive(true);
+            UIMotion.Fade(UIMotion.Group(gone.gameObject), 1f, 0f, 0.24f, 0f, () => gone.gameObject.SetActive(false));
         }
 
         private void Show()
@@ -78,6 +138,7 @@ namespace Gasoline.UI
             bool many = _tracks.Count > 1;
             previousArrow.SetActive(many);
             nextArrow.SetActive(many);
+            pageText.transform.parent.gameObject.SetActive(many);
             pageText.text = many ? (_index + 1) + "/" + _tracks.Count : "";
             if (_tracks.Count == 0) return;
 

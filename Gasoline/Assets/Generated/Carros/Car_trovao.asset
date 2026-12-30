@@ -16,46 +16,64 @@ MonoBehaviour:
   displayName: "Trov\xE3o"
   body: {fileID: 991224792478226232, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
   parts:
-  - id: Bumper_Cromado
-    mesh: {fileID: -5024704490487873519, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Spoiler_Peixe
+    mesh: {fileID: -8413181215467347718, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
   - id: Bumper_Drift
     mesh: {fileID: -7937051145567457733, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Bumper_Rali
-    mesh: {fileID: -1793428221948830514, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Bumper_Rua
-    mesh: {fileID: 3743489140728660689, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Bumper_Serie
-    mesh: {fileID: 4671199049887645269, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Extra_Bagageiro
-    mesh: {fileID: -5320627658274988817, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
   - id: Extra_BarraLuz
     mesh: {fileID: -7352908671564145306, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Spoiler_Dupla
+    mesh: {fileID: -7132548682646163827, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
   - id: Extra_Mala
     mesh: {fileID: -5902817573964605237, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Extra_Scoop
-    mesh: {fileID: 6413167615307374097, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Extra_Snorkel
-    mesh: {fileID: 4042879759098895993, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Livery_Xadrez
+    mesh: {fileID: -5332476475877277896, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Extra_Bagageiro
+    mesh: {fileID: -5320627658274988817, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Bumper_Cromado
+    mesh: {fileID: -5024704490487873519, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Spoiler_Serie
+    mesh: {fileID: -4950116723283039243, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Spoiler_Rabeta
+    mesh: {fileID: -4298343755653814380, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Spoiler_AsaGT
+    mesh: {fileID: -1903297687856087405, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Bumper_Rali
+    mesh: {fileID: -1793428221948830514, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Extra_Prancha
+    mesh: {fileID: -482919787455271630, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Extra_Pato
+    mesh: {fileID: -388451629631028969, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Bumper_Sorriso
+    mesh: {fileID: 228537069936103923, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Spoiler_Tabua
+    mesh: {fileID: 936128869476311025, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Spoiler_Arco
+    mesh: {fileID: 1019189110664857967, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
   - id: Livery_Bicolor
     mesh: {fileID: 1313715366112745826, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
   - id: Livery_Faixas
     mesh: {fileID: 2407469932247089474, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Livery_Lateral
-    mesh: {fileID: 8989822129128754229, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Bumper_Rua
+    mesh: {fileID: 3743489140728660689, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Extra_Snorkel
+    mesh: {fileID: 4042879759098895993, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Bumper_Trem
+    mesh: {fileID: 4188509512384722442, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Livery_Joaninha
+    mesh: {fileID: 4231546470927869898, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Bumper_Serie
+    mesh: {fileID: 4671199049887645269, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Extra_Scoop
+    mesh: {fileID: 6413167615307374097, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Livery_Chamas
+    mesh: {fileID: 6846635081323318148, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
   - id: Livery_Raio
     mesh: {fileID: 7163776847802723298, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
+  - id: Livery_Lateral
+    mesh: {fileID: 8989822129128754229, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
   - id: Livery_Serie
     mesh: {fileID: 9205316862955026112, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Spoiler_Arco
-    mesh: {fileID: 1019189110664857967, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Spoiler_AsaGT
-    mesh: {fileID: -1903297687856087405, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Spoiler_Dupla
-    mesh: {fileID: -7132548682646163827, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Spoiler_Rabeta
-    mesh: {fileID: -4298343755653814380, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
-  - id: Spoiler_Serie
-    mesh: {fileID: -4950116723283039243, guid: 2eaa755b3ecb8bf45a6225e47f84cc7a, type: 3}
   stockWheel: {fileID: 2198900973362322244, guid: 6893d2eacc1b68b49a371936470e047e, type: 3}
   wheelMaterial: {fileID: 2100000, guid: fc91652d7a1f0b34ba669239cac49298, type: 2}
   defaultPaint: {fileID: 2100000, guid: 072276b3dae54cc49aedf5062b647863, type: 2}

@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: CZ_Crowd
-  m_Shader: {fileID: 4800000, guid: bcd25c87de0df1c4b9813f7fd7c96c0c, type: 3}
+  m_Shader: {fileID: 4800000, guid: aa890cda6d6cc48708fe08642dd0adff, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -22,16 +22,26 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _Detail:
+        m_Texture: {fileID: 2800000, guid: 0d0fbaf757b2e421082b51e164072c1f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Brush: 0
     - _Gloss: 1
+    - _Grain: 0.04
     - _Hop: 1.1
-    - _Rim: 0.22
+    - _Rim: 0.18
     - _Snow: 0
+    - _Tile: 9
+    - _Wear: 0
     - _Wind: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EnvHigh: {r: 1, g: 0.93, b: 0.8, a: 1}
+    - _EnvLow: {r: 0.46, g: 0.35, b: 0.3, a: 1}
     - _SnowColor: {r: 0.95, g: 0.98, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

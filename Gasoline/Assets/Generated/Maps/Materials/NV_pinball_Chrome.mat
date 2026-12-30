@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: NV_pinball_Chrome
+  m_Shader: {fileID: 4800000, guid: f1fe77380aaf94ee5a7343e5be293077, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Table:
+        m_Texture: {fileID: 2800000, guid: 0f3d172f12a5142e7b6aad9daf087d07, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats: []
+    m_Colors:
+    - _Plane: {r: 0.075, g: 13.875001, b: 0, a: 0}
+    - _Rect: {r: -180, g: -240, b: 0.0027777778, a: 0.001992032}
+    - _Side: {r: 0.8862745, g: 0.78431374, b: 0.9647059, a: 1}
+    - _Top: {r: 0.3529412, g: 0.34509805, b: 0.5019608, a: 1}
+    - _Tube: {r: 1, g: 0.97, b: 0.92, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

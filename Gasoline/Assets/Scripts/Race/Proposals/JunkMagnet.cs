@@ -17,6 +17,8 @@ namespace Gasoline.Proposals
         public Transform head;
         public Transform mastTop;
         public Transform boom;
+        [Tooltip("Cabine e mastro: giram junto com a lança.")]
+        public Transform turret;
         [Tooltip("Marca no chão: mostra o alcance.")]
         public Transform shadow;
         public Transform[] stops = new Transform[0];
@@ -100,6 +102,8 @@ namespace Gasoline.Proposals
                 Vector3 s = boom.localScale;
                 s.z = to.magnitude + 3f;
                 boom.localScale = s;
+                to.y = 0f;
+                if (turret != null && to.sqrMagnitude > 0.01f) turret.rotation = Quaternion.LookRotation(to);
             }
         }
 

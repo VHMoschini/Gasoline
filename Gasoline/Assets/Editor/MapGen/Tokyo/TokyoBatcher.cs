@@ -38,6 +38,9 @@ namespace Gasoline.EditorTools
 
         public int Triangles { get; private set; }
 
+        /// <summary>Andar em construção: o que entra agora vai para malhas próprias, que o UpperFloors esconde. Vazio = cidade.</summary>
+        public string floor = "";
+
         public TokyoBatcher()
         {
             _materials["kit"] = Material("TK_Neon", "TokyoAtlas.png", 1.35f, 0.8f, 1f);
@@ -103,7 +106,7 @@ namespace Gasoline.EditorTools
 
         private Bucket Get(string key, Vector3 p, int extra)
         {
-            string id = key + "_" + Mathf.FloorToInt(p.x / Cell) + "_" + Mathf.FloorToInt(p.z / Cell);
+            string id = floor != "" ? floor + "_" + key : key + "_" + Mathf.FloorToInt(p.x / Cell) + "_" + Mathf.FloorToInt(p.z / Cell);
             Bucket b;
             int part = 0;
             // 16 bits por índice: célula cheia abre outra malha

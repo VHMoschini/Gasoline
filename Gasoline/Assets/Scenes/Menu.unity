@@ -1512,7 +1512,9 @@ MonoBehaviour:
   m_ShowCustomSorter: 0
   breakBeforeColorGrading: 0
   m_BeforeTransparentBundles: []
-  m_BeforeStackBundles: []
+  m_BeforeStackBundles:
+  - assemblyQualifiedName: Gasoline.FX.CameraBlur, Assembly-CSharp, Version=0.0.0.0,
+      Culture=neutral, PublicKeyToken=null
   m_AfterStackBundles: []
 --- !u!1 &1001823360
 GameObject:
@@ -1547,10 +1549,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1570562303}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1920, y: 1080}
+  m_SizeDelta: {x: 120, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!225 &1001823362
 CanvasGroup:
@@ -2045,6 +2047,7 @@ GameObject:
   - component: {fileID: 1311724283}
   - component: {fileID: 1311724282}
   - component: {fileID: 1311724281}
+  - component: {fileID: 1311724285}
   m_Layer: 0
   m_Name: Options
   m_TagString: Untagged
@@ -2136,6 +2139,20 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1311724285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1311724280}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74db762fb5e2c483a866370bc6105f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gasoline.UI.MenuScreen
+  introSeconds: 1.35
+  options: {fileID: 564409679}
 --- !u!1001 &1334491050
 PrefabInstance:
   m_ObjectHideFlags: 0

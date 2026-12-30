@@ -10,6 +10,7 @@ Shader "Gasoline/NeonCity"
         _MaskScale ("Usar alfa como neon", Range(0,1)) = 1
         _VertexRange ("Faixa da cor de vértice (2 = malha combinada)", Float) = 2
         _Color ("Tinta", Color) = (1,1,1,1)
+        [HideInInspector] _Fade ("Pontilhado (UpperFloors)", Range(0,1)) = 1
     }
     SubShader
     {
@@ -21,10 +22,11 @@ Shader "Gasoline/NeonCity"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
+            #pragma multi_compile_local_fragment _ _FADE
             #include "UnityCG.cginc"
             sampler2D _MainTex; float4 _MainTex_ST;
             half _Emission, _Base, _MaskScale, _VertexRange; fixed4 _Color; fixed4 _LightColor0;
-            half _GasEmissive;   // brilho acima de 1, só com câmera HDR (PostFXQuality): é o que o bloom pega
+            half _Fade, _GasEmissive;   // brilho acima de 1, só com câmera HDR (PostFXQuality): é o que o bloom pega
             struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; half3 lit:TEXCOORD1; UNITY_FOG_COORDS(2) };
             v2f vert (appdata v)
@@ -41,6 +43,9 @@ Shader "Gasoline/NeonCity"
             }
             fixed4 frag (v2f i) : SV_Target
             {
+                #ifdef _FADE
+                clip(_Fade - frac(52.9829 * frac(dot(floor(i.pos.xy), float2(0.06711, 0.00584)))) - 0.01);
+                #endif
                 fixed4 t = tex2D(_MainTex, i.uv);
                 half m = t.a * _MaskScale;
                 half3 neon = t.rgb * _Emission;

@@ -463,7 +463,7 @@ Mesh:
   m_CookingOptions: 30
   m_BakedConvexCollisionMesh: 
   m_BakedTriangleCollisionMesh: 
-  'm_MeshMetrics[0]': 48048.047
+  'm_MeshMetrics[0]': 48086.883
   'm_MeshMetrics[1]': 0.10849855
   m_MeshOptimizationFlags: -1
   m_StreamData:

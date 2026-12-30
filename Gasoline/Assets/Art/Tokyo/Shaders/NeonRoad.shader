@@ -10,6 +10,7 @@ Shader "Gasoline/NeonRoad"
         _Reflect ("Força do reflexo", Range(0,3)) = 1.1
         _Pool ("Força das poças de luz", Range(0,3)) = 1.2
         _Base ("Luz base", Range(0,2)) = 0.75
+        [HideInInspector] _Fade ("Pontilhado (UpperFloors)", Range(0,1)) = 1
     }
     SubShader
     {
@@ -21,11 +22,12 @@ Shader "Gasoline/NeonRoad"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
+            #pragma multi_compile_local_fragment _ _FADE
             #pragma multi_compile _ SHADOWS_SCREEN
             #include "UnityCG.cginc"
             #include "AutoLight.cginc"
             sampler2D _MainTex, _Noise; samplerCUBE _Cube;
-            half _Reflect, _Pool, _Base; fixed4 _LightColor0;
+            half _Reflect, _Pool, _Base, _Fade; fixed4 _LightColor0;
             struct appdata { float4 vertex:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float2 wuv:TEXCOORD1; float3 view:TEXCOORD2; half4 col:COLOR0; UNITY_FOG_COORDS(3) SHADOW_COORDS(4) };
             v2f vert (appdata v)
@@ -41,6 +43,9 @@ Shader "Gasoline/NeonRoad"
             }
             fixed4 frag (v2f i) : SV_Target
             {
+                #ifdef _FADE
+                clip(_Fade - frac(52.9829 * frac(dot(floor(i.pos.xy), float2(0.06711, 0.00584)))) - 0.01);
+                #endif
                 half3 a = tex2D(_MainTex, i.uv).rgb;
                 half n = tex2D(_Noise, i.wuv).r;
                 half puddle = smoothstep(0.42, 0.62, n);

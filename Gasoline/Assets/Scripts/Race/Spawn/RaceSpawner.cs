@@ -112,7 +112,8 @@ namespace Gasoline.Spawn
         {
             if (catalog == null) return null;
             // cada corrida sorteia por onde começa a lista, sem repetir carro no mesmo grid
-            if (aiIndex == 0) _aiOffset = Random.Range(0, Mathf.Max(1, catalog.vehicles.Count));
+            // (no torneio o sorteio é um só: o rival mantém o carro até o fim)
+            if (aiIndex == 0) _aiOffset = Tournament.Racing ? Tournament.CarSeed : Random.Range(0, Mathf.Max(1, catalog.vehicles.Count));
             VehicleEntry entry = catalog.GetForAI(_aiOffset + aiIndex);
             return entry != null && entry.prefab != null ? entry : null;
         }

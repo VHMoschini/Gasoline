@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Gasoline.FX;
 
 namespace Gasoline.UI
 {
@@ -29,6 +30,22 @@ namespace Gasoline.UI
         public TextMeshProUGUI[] pushLabels;
         public TextMeshProUGUI pushHint;
 
+        [Tooltip("0,6, 1 e 2 segundos.")]
+        public Image[] resetFaces;
+        public TextMeshProUGUI[] resetLabels;
+        public TextMeshProUGUI resetHint;
+        [Tooltip("Sem, normal e forte.")]
+        public Image[] edgeFaces;
+        public TextMeshProUGUI[] edgeLabels;
+        public TextMeshProUGUI edgeHint;
+
+        [Tooltip("Automática, baixa, média e alta.")]
+        public Image[] qualityFaces;
+        public TextMeshProUGUI[] qualityLabels;
+        public TextMeshProUGUI qualityHint;
+        public Image fpsFace;
+        public TextMeshProUGUI fpsLabel;
+
         public Color on = Color.white, off = Color.gray, dark = Color.black;
 
         private static int _openCount, _closedFrame = -1;
@@ -56,8 +73,8 @@ namespace Gasoline.UI
             if (Input.GetKeyDown(KeyCode.Escape)) Close();
         }
 
-        public void Open() { gameObject.SetActive(true); }
-        public void Close() { gameObject.SetActive(false); }
+        public void Open() { UIMotion.OpenPanel(gameObject); }
+        public void Close() { UIMotion.ClosePanel(gameObject); }
 
         public void SetAuto() { GameSettings.AutoThrottle = true; Show(); }
         public void SetManual() { GameSettings.AutoThrottle = false; Show(); }
@@ -67,6 +84,12 @@ namespace Gasoline.UI
         public void SetJump(int level) { GameSettings.JumpPower = level; Show(); }
 
         public void SetPush(int level) { GameSettings.JumpPush = level; Show(); }
+
+        public void SetReset(int level) { GameSettings.AutoReset = level; Show(); }
+        public void SetEdge(int level) { GameSettings.EdgeSlow = level; Show(); }
+
+        public void SetQuality(int choice) { GameSettings.Quality = choice; GraphicsTuner.Apply(); Show(); }
+        public void ToggleFps() { GameSettings.ShowFps = !GameSettings.ShowFps; Show(); }
 
         private void Pick(Image[] faces, TextMeshProUGUI[] labels, int level)
         {
@@ -92,7 +115,7 @@ namespace Gasoline.UI
 
             int level = GameSettings.Steering;
             for (int i = 0; i < steps.Length; i++) steps[i].color = i < level ? on : off;
-            steeringHint.text = level == GameSettings.MaxSteering ? "Máxima: a resposta de antes, volante cheio em qualquer toque."
+            steeringHint.text = level == GameSettings.MaxSteering ? "Máxima: volante cheio em qualquer toque."
                               : level == GameSettings.DefaultSteering ? "Padrão: mais suave em alta velocidade."
                               : level < GameSettings.DefaultSteering ? "Mais suave: o carro vira aos poucos."
                               : "Mais rápida: o carro responde logo.";
@@ -108,6 +131,25 @@ namespace Gasoline.UI
             pushHint.text = push == 1 ? "Sem: o pulo só sobe."
                           : push == 2 ? "Normal: o pulo joga o carro para a frente."
                           : "Forte: o pulo vira uma arrancada.";
+
+            int reset = GameSettings.AutoReset;
+            Pick(resetFaces, resetLabels, reset);
+            resetHint.text = "Parado ou virado para trás: volta em " + GameSettings.ResetSeconds.ToString("0.#").Replace('.', ',') + " s.";
+
+            int edge = GameSettings.EdgeSlow;
+            Pick(edgeFaces, edgeLabels, edge);
+            edgeHint.text = edge == 1 ? "Sem: a beirada não segura o carro."
+                          : edge == 2 ? "Normal: segura um pouco antes do muro."
+                          : "Forte: chega bem mais devagar no muro.";
+
+            int quality = GameSettings.Quality;
+            Pick(qualityFaces, qualityLabels, quality);
+            qualityHint.text = quality == GameSettings.AutoQuality ? "Ajusta ao aparelho. Agora: " + GraphicsTuner.Describe() + "."
+                             : quality == 2 ? "Baixa: mais fluida, com menos efeitos."
+                             : quality == 3 ? "Média: brilho e efeitos leves."
+                             : "Alta: sombras e imagem cheia. Pesa mais.";
+            fpsFace.color = GameSettings.ShowFps ? on : off;
+            fpsLabel.color = GameSettings.ShowFps ? dark : on;
         }
     }
 }

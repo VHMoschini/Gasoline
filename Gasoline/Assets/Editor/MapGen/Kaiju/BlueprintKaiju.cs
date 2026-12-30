@@ -384,6 +384,7 @@ namespace Gasoline.EditorTools
 
             BoostCombatSetup.InstallCombat(ctx.root);
             Debug.Log(NightGlowSetup.Install(ctx.root));
+            _dresser.InstallFloors();
         }
 
         // ---------- Salto do telhado ----------

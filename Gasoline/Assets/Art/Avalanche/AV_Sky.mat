@@ -30,7 +30,7 @@ Material:
     - _Mid: {r: 0.45, g: 0.74, b: 0.97, a: 1}
     - _Rock: {r: 0.52, g: 0.66, b: 0.88, a: 1}
     - _Snow: {r: 1, g: 0.98, b: 0.94, a: 1}
-    - _SunDir: {r: -0.7776019, g: 0.5446391, b: 0.31417164, a: 0}
+    - _SunDir: {r: -0.7776018, g: 0.54463905, b: 0.3141714, a: 0}
     - _Top: {r: 0.16, g: 0.44, b: 0.86, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -58,16 +58,17 @@ for id in ids:
     else:
         wipe();cam=studio();ground();T=C.paint;w=wheel(wh).build();wm=w.data;bpy.data.objects.remove(w)
         dress(C,[C.body,bp,sp,ex,lv],T,(0,0,0),wm)
-        look(cam,(0,0,.62),(-4.6,-5.2,2.3),lens=52);shot(cam,os.path.join(PREV,id+'_a.png'))
-        look(cam,(0,0,.62),(4.9,5.0,2.5),lens=52);shot(cam,os.path.join(PREV,id+'_b.png'))
+        look(cam,(0,0,.62),(-4.6,-5.2,2.3),lens=52);'--novas' in a or shot(cam,os.path.join(PREV,id+'_a.png'))
+        look(cam,(0,0,.62),(4.9,5.0,2.5),lens=52);'--novas' in a or shot(cam,os.path.join(PREV,id+'_b.png'))
         if '--pecas' in a:
             wipe();cam=studio((1700,980));ground();P='Cars_%s'
             combos=[('Rua','AsaGT','BarraLuz','Faixas','Raiada','Blue'),('Drift','Rabeta','Scoop','Raio','Copo','Violet'),('Rali','Dupla','Snorkel','Lateral','Trilha','Orange'),('Cromado','Arco','Bagageiro','Bicolor','Calota','Turquoise'),('Drift','AsaGT','Mala','Lateral','Estrela','Red'),('Rua','Dupla','BarraLuz','Raio','Leque','Green')]
+            if '--novas' in a: combos=[('Sorriso','Peixe','Pato','Chamas','Copo','Blue'),('Trem','Tabua','Prancha','Xadrez','Trilha','Yellow'),('Sorriso','Tabua','Pato','Joaninha','Estrela','Red'),('Trem','Peixe','Prancha','Chamas','Calota','Black'),('Sorriso','Peixe','Pato','Xadrez','Raiada','Pink'),('Trem','Tabua','Prancha','Joaninha','Leque','White')]
             for i,(b,s,e,l,h,t) in enumerate(combos):
                 ob=wheel(h).build();m=ob.data;bpy.data.objects.remove(ob);m.materials.append(mat(P%t))
                 off=((i%3-1)*3.3,(i//3)*6.0,0);dress(C,[C.body,bumper(C,b),spoiler(C,s),extra(C,e),livery(C,l)],P%t,off,m)
-            look(cam,(0,2.4,.4),(-7.0,-11.5,6.6),lens=48);shot(cam,os.path.join(PREV,id+'_pecas.png'))
-            look(cam,(0,3.0,.4),(7.5,16.5,6.6),lens=48);shot(cam,os.path.join(PREV,id+'_pecas_b.png'))
+            look(cam,(0,2.4,.4),(-7.0,-11.5,6.6),lens=48);shot(cam,os.path.join(PREV,id+('_novas' if '--novas' in a else '_pecas')+'.png'))
+            look(cam,(0,3.0,.4),(7.5,16.5,6.6),lens=48);shot(cam,os.path.join(PREV,id+('_novas_b' if '--novas' in a else '_pecas_b')+'.png'))
 if not PV and 'tijolo' in ids:
     wipe()
     for s in WHEELS: wheel(s).build()

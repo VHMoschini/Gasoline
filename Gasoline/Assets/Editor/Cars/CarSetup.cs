@@ -65,7 +65,9 @@ namespace Gasoline.EditorTools
             new Def("Bumper_Rua", "Saia de rua", 1, -1, 0, 0),
             new Def("Bumper_Drift", "Kit drift", -2, 0, 2, 0),
             new Def("Bumper_Rali", "Quebra-mato", 0, -2, 0, 2),
-            new Def("Bumper_Cromado", "Cromado", -1, 0, 0, 1)
+            new Def("Bumper_Cromado", "Cromado", -1, 0, 0, 1),
+            new Def("Bumper_Sorriso", "Sorriso de tubarão", 1, 0, 0, -1),
+            new Def("Bumper_Trem", "Limpa-trilhos", 0, 0, -2, 2)
         };
         private static readonly Def[] Spoilers =
         {
@@ -74,7 +76,9 @@ namespace Gasoline.EditorTools
             new Def("Spoiler_Rabeta", "Rabeta", 0, -1, 1, 0),
             new Def("Spoiler_AsaGT", "Asa alta", -2, 0, 2, 0),
             new Def("Spoiler_Dupla", "Asa dupla", 0, -2, 2, 0),
-            new Def("Spoiler_Arco", "Arco", -1, 0, 1, 0)
+            new Def("Spoiler_Arco", "Arco", -1, 0, 1, 0),
+            new Def("Spoiler_Peixe", "Rabo de peixe", 2, 0, -2, 0),
+            new Def("Spoiler_Tabua", "Tábua de passar", 0, 0, 1, -1)
         };
         private static readonly Def[] Extras =
         {
@@ -84,7 +88,9 @@ namespace Gasoline.EditorTools
             new Def("Extra_Bagageiro", "Bagageiro", -2, 0, 0, 2),
             new Def("Extra_Mala", "Mala de teto", 0, -1, 0, 1),
             new Def("Extra_Scoop", "Tomada de ar", 0, 2, 0, -2),
-            new Def("Extra_Snorkel", "Kit trilha", 0, 0, -1, 1)
+            new Def("Extra_Snorkel", "Kit trilha", 0, 0, -1, 1),
+            new Def("Extra_Prancha", "Prancha de surfe", 1, 0, 0, -1),
+            new Def("Extra_Pato", "Pato de borracha", 0, -1, 1, 0)
         };
         private static readonly Def[] Liveries =
         {
@@ -93,7 +99,10 @@ namespace Gasoline.EditorTools
             new Def("Livery_Faixas", "Faixas", 0, 0, 0, 0),
             new Def("Livery_Lateral", "Lateral", 0, 0, 0, 0),
             new Def("Livery_Raio", "Diagonal", 0, 0, 0, 0),
-            new Def("Livery_Bicolor", "Duas cores", 0, 0, 0, 0)
+            new Def("Livery_Bicolor", "Duas cores", 0, 0, 0, 0),
+            new Def("Livery_Chamas", "Chamas", 0, 0, 0, 0),
+            new Def("Livery_Xadrez", "Xadrez", 0, 0, 0, 0),
+            new Def("Livery_Joaninha", "Joaninha", 0, 0, 0, 0)
         };
         private static readonly Def[] Wheels =
         {
@@ -128,6 +137,40 @@ namespace Gasoline.EditorTools
             PatchCatalog();
             PatchMenu();
             PatchGarage();
+        }
+
+        /// <summary>
+        /// Só peças: refaz os dados e atualiza as listas dos carrosséis, sem remontar a tela da garagem.
+        /// Sem interface: -executeMethod Gasoline.EditorTools.CarSetup.PartsOnly
+        /// </summary>
+        [MenuItem("Gasoline/Carros/Atualizar só as peças (dados e listas da garagem)", false, 61)]
+        public static void PartsOnly()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildData();
+            EconomySetup.Build();
+            UnityEngine.SceneManagement.Scene scene = EditorSceneManager.OpenScene("Assets/Scenes/Garage.unity");
+            Transform ui = GameObject.Find("UI").transform, garage = ui.Find("OficinaUI"), store = ui.Find("VendedorUI");
+            Fill(garage, "Bumper", New("Bumper_Serie", Bumpers, "BumperData/Bumper_"));
+            Fill(garage, "Spoiler", New("Spoiler_Serie", Spoilers, "SpoilerDatas/Spoiler_"));
+            Fill(garage, "Wheel", New("Wheel_Serie", Wheels, "WheelDatas/Wheel_"));
+            Fill(garage, "Acessorio", Extras.Select(d => New(d.id)));
+            Fill(garage, "Adesivo", Liveries.Select(d => New(d.id)));
+            Fill(store, "Bumper", New("", Bumpers, "BumperData/Bumper_").Where(Sold));
+            Fill(store, "Spoiler", New("", Spoilers, "SpoilerDatas/Spoiler_").Where(Sold));
+            Fill(store, "Wheel", New("", Wheels, "WheelDatas/Wheel_").Where(Sold));
+            Fill(store, "Acessorio", Extras.Select(d => New(d.id)).Where(Sold));
+            foreach (CarrouselComponent c in garage.GetComponentsInChildren<CarrouselComponent>(true))
+                if (c.name != "SubCanvas_Carrousel_Carro" && c.name != "SubCanvas_Color_Carrousel") MobileFlowSetup.AddBuyButton(c);
+            foreach (Component c in ui.GetComponentsInChildren<Component>(true))
+                if (c != null && PrefabUtility.IsPartOfPrefabInstance(c)) PrefabUtility.RecordPrefabInstancePropertyModifications(c);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        private static void Fill(Transform screen, string kind, IEnumerable<ItemData> items)
+        {
+            FillList(new SerializedObject(screen.Find("SubCanvas_Carrousel_" + kind).GetComponent<CarrouselComponent>()), items.ToArray(), false, screen.name == "OficinaUI");
         }
 
         // ------------------------------------------------------------------ dados
@@ -675,15 +718,7 @@ namespace Gasoline.EditorTools
         private static void Items(Transform carousel, CarModel model, IEnumerable<ItemData> items, bool free)
         {
             SerializedObject so = new SerializedObject(carousel.GetComponent<CarrouselComponent>());
-            SerializedProperty list = so.FindProperty("items");
-            ItemData[] all = items.ToArray();
-            list.arraySize = all.Length;
-            for (int i = 0; i < all.Length; i++)
-            {
-                SerializedProperty e = list.GetArrayElementAtIndex(i);
-                e.FindPropertyRelative("data").objectReferenceValue = all[i];
-                e.FindPropertyRelative("acquired").boolValue = free || (model != null && all[i].showcaseObj == null);
-            }
+            FillList(so, items.ToArray(), free, model != null);
             so.FindProperty("model").objectReferenceValue = model;
             so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -698,6 +733,19 @@ namespace Gasoline.EditorTools
                 point.anchoredPosition = new Vector2(i == 0 ? 0f : side * (i == 1 || i == -1 ? 185f : 400f), 1f);
                 point.localScale = Vector3.one * (i == 0 ? 3.3f : i == 1 || i == -1 ? 2f : 1f);
             }
+        }
+
+        private static void FillList(SerializedObject so, ItemData[] all, bool free, bool garage)
+        {
+            SerializedProperty list = so.FindProperty("items");
+            list.arraySize = all.Length;
+            for (int i = 0; i < all.Length; i++)
+            {
+                SerializedProperty e = list.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("data").objectReferenceValue = all[i];
+                e.FindPropertyRelative("acquired").boolValue = free || (garage && all[i].showcaseObj == null);
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static Transform Category(Transform menu, string name, Sprite sprite, float scale)

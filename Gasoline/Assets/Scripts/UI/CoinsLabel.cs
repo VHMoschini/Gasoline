@@ -8,9 +8,23 @@ namespace Gasoline.UI
     {
         public TextMeshProUGUI label;
 
-        private void OnEnable() { PlayerDatabase.CoinsChanged += Show; Show(PlayerDatabase.Coins); }
+        private int _shown;
+
+        private void OnEnable()
+        {
+            PlayerDatabase.CoinsChanged += Show;
+            _shown = PlayerDatabase.Coins;
+            label.text = PlayerDatabase.Format(_shown);
+        }
+
         private void OnDisable() { PlayerDatabase.CoinsChanged -= Show; }
 
-        private void Show(int coins) { label.text = PlayerDatabase.Format(coins); }
+        /// <summary>O número corre até o saldo novo, para se ver quanto saiu ou entrou.</summary>
+        private void Show(int coins)
+        {
+            UIMotion.Count(label, _shown, coins, PlayerDatabase.Format, 0.6f);
+            UIMotion.Punch(transform, 0.12f);
+            _shown = coins;
+        }
     }
 }

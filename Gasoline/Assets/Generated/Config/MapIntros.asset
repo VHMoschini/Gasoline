@@ -74,9 +74,9 @@ MonoBehaviour:
     - caption: "O \xCDM\xC3 PEGA QUEM PERDE O EMBALO"
       seconds: 1.9
       fov: 55
-      from: {x: 34, y: 7, z: -30}
+      from: {x: 25, y: 6, z: -19}
       lookFrom: {x: 0, y: 12, z: 0}
-      to: {x: 22, y: 4, z: -17}
+      to: {x: 17, y: 4, z: -12}
       lookTo: {x: 0, y: 14, z: 0}
   - trackId: cozinha
     shots:
@@ -94,3 +94,83 @@ MonoBehaviour:
       lookFrom: {x: -105, y: 20, z: 95}
       to: {x: -50, y: 24, z: 88}
       lookTo: {x: -110, y: 21, z: 95}
+  - trackId: saopaulo
+    shots:
+    - caption: "S\xC3O PAULO"
+      seconds: 1.9
+      fov: 55
+      from: {x: -60, y: 39, z: -150}
+      lookFrom: {x: 60, y: 36, z: -150}
+      to: {x: -10, y: 35, z: -150}
+      lookTo: {x: 110, y: 37, z: -150}
+    - caption: PONTE ESTAIADA
+      seconds: 1.9
+      fov: 55
+      from: {x: -215, y: 24, z: 200}
+      lookFrom: {x: -330, y: 30, z: 150}
+      to: {x: -250, y: 16, z: 201}
+      lookTo: {x: -340, y: 34, z: 140}
+  - trackId: riviera
+    shots:
+    - caption: RIVIERA
+      seconds: 1.9
+      fov: 55
+      from: {x: -150, y: 58, z: -120}
+      lookFrom: {x: 40, y: 12, z: 50}
+      to: {x: -90, y: 40, z: -100}
+      lookTo: {x: 40, y: 14, z: 50}
+    - caption: ESTRADA DO PENHASCO
+      seconds: 1.9
+      fov: 55
+      from: {x: 110, y: 50, z: 205}
+      lookFrom: {x: -60, y: 34, z: 210}
+      to: {x: 60, y: 46, z: 214}
+      lookTo: {x: -110, y: 36, z: 214}
+  - trackId: atlantida
+    shots:
+    - caption: "ATL\xC2NTIDA"
+      seconds: 1.9
+      fov: 55
+      from: {x: 200, y: 45, z: -150}
+      lookFrom: {x: 0, y: 20, z: 0}
+      to: {x: 165, y: 32, z: -130}
+      lookTo: {x: 0, y: 20, z: 0}
+    - caption: O TEMPLO DO POLVO
+      seconds: 1.9
+      fov: 55
+      from: {x: 35, y: 14, z: 78}
+      lookFrom: {x: 0, y: 26, z: 0}
+      to: {x: -15, y: 11, z: 66}
+      lookTo: {x: 0, y: 28, z: 0}
+  - trackId: lua
+    shots:
+    - caption: BASE NA LUA
+      seconds: 1.9
+      fov: 55
+      from: {x: 20, y: 26, z: -110}
+      lookFrom: {x: 100, y: 14, z: 10}
+      to: {x: 45, y: 18, z: -95}
+      lookTo: {x: 110, y: 14, z: 20}
+    - caption: GRAVIDADE BAIXA
+      seconds: 1.9
+      fov: 55
+      from: {x: 222, y: 24, z: -110}
+      lookFrom: {x: 235, y: 8, z: 0}
+      to: {x: 226, y: 17, z: -80}
+      lookTo: {x: 235, y: 8, z: 30}
+  - trackId: pinball
+    shots:
+    - caption: PINBALL GIGANTE
+      seconds: 1.9
+      fov: 55
+      from: {x: 0, y: 95, z: -290}
+      lookFrom: {x: 0, y: 25, z: 60}
+      to: {x: 0, y: 70, z: -230}
+      lookTo: {x: 0, y: 25, z: 60}
+    - caption: "A BOLA DE A\xC7O"
+      seconds: 1.9
+      fov: 55
+      from: {x: -30, y: 46, z: 160}
+      lookFrom: {x: -100, y: 30, z: 195}
+      to: {x: -62, y: 38, z: 172}
+      lookTo: {x: -107, y: 30, z: 195}

@@ -31,6 +31,7 @@ Material:
     m_Floats:
     - _Base: 1.15
     - _Emission: 1
+    - _Fade: 1
     - _MaskScale: 0
     - _VertexRange: 2
     m_Colors:

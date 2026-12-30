@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Unity.VisualScripting;
 using UnityEngine;
+using Gasoline.UI;
 
 public class CarrouselComponent : MonoBehaviour
 {
@@ -71,8 +72,8 @@ public class CarrouselComponent : MonoBehaviour
 
     #region [ METHODS ]
 
-    /// <summary>Na garagem, os carros não comprados também aparecem e são comprados ali mesmo.</summary>
-    private bool ShowsLocked { get { return isStore || items[0].data.type == SaveItem.ItemType.Carro; } }
+    /// <summary>Com botão de compra, o que ainda não foi comprado também aparece: na loja e na garagem.</summary>
+    private bool ShowsLocked { get { return isStore || buyButton != null; } }
 
     /// <summary>Compra o item do meio (Enter no teclado, botão COMPRAR no toque).</summary>
     public void BuySelected()
@@ -83,6 +84,9 @@ public class CarrouselComponent : MonoBehaviour
         if (!PlayerDatabase.Buy(data)) return;
         if (!isStore) Use(data);
         ShowPrice();
+        // carimbo de comprado
+        if (signTag != null) UIMotion.Pop(signTag.transform, 1.7f, 0f, 0.3f);
+        carrouselItems[selectedItemIndex].Pulse(1.35f);
         Announce();
     }
 
@@ -93,8 +97,10 @@ public class CarrouselComponent : MonoBehaviour
         bool acquired = PlayerDatabase.Owns(data);
         if (signTag != null) signTag.SetActive(acquired);
         if (buyButton == null) return;
+        bool fresh = !acquired && !buyButton.activeSelf;
         buyButton.SetActive(!acquired);
         if (acquired) return;
+        if (fresh) UIMotion.Pop(buyButton.transform, 0.8f);
         int price = Gasoline.Core.EconomyConfig.PriceOf(data), missing = price - PlayerDatabase.Coins;
         buyButton.GetComponent<UnityEngine.UI.Button>().interactable = missing <= 0;
         buyButton.GetComponentInChildren<TMPro.TextMeshProUGUI>(true).text = missing <= 0
@@ -109,11 +115,13 @@ public class CarrouselComponent : MonoBehaviour
         if (model == null) return;
         if (PlayerDatabase.Owns(data)) model.ApplyPlayer();
         else model.Apply(Gasoline.Cars.CarLoadout.FromPlayer(model.defaultCar).With(data));
+        // o carro dá um pulinho ao trocar: maior na troca de carro, discreto na de cor
+        UIMotion.Hop(model.transform, data.type == SaveItem.ItemType.Carro ? 1f : data.type == SaveItem.ItemType.Color ? 0.35f : 0.6f);
     }
 
     private void OnDisable()
     {
-        // saiu olhando um carro que não comprou: volta o que está em uso
+        // saiu olhando algo que não comprou: volta o que está em uso
         if (isStore || model == null || !gameObject.scene.isLoaded || carrouselItems == null || carrouselItems.Count == 0) return;
         if (!PlayerDatabase.Owns(GetSelectedItem().data)) model.ApplyPlayer();
     }
@@ -130,10 +138,10 @@ public class CarrouselComponent : MonoBehaviour
         {
             Transform parent = points[0].transform.parent;
 
-            var _item = Instantiate(item, i.position, i.rotation, parent);
-            _item.transform.localScale = i.localScale;
-
-            carrouselItems.Add(_item.GetComponent<CarrouselItem>());
+            // pelo lugar local: ao abrir a cena a tela ainda não tem tamanho e a posição no mundo sai errada
+            var _item = Instantiate(item, parent).GetComponent<CarrouselItem>();
+            _item.manipulateItem(i, false);
+            carrouselItems.Add(_item);
 
         }
 
@@ -146,7 +154,19 @@ public class CarrouselComponent : MonoBehaviour
             instantiator.instantiate(i.data.showcaseObj);
         }
         if (ShowsLocked) ShowPrice();
+        for (int i = 0; i < carrouselItems.Count; i++) carrouselItems[i].Highlight(i == selectedItemIndex, true);
+        Appear();
         Announce();
+    }
+
+    /// <summary>Entrada da categoria: a faixa sobe e as miniaturas crescem do meio para fora.</summary>
+    private void Appear()
+    {
+        Transform strip = transform.Find("Carrousel");
+        if (strip != null) UIMotion.Enter(strip, new Vector2(0f, -90f), 0f, 0.26f);
+        for (int i = 0; i < carrouselItems.Count; i++) carrouselItems[i].Pulse(i == selectedItemIndex ? 0.5f : 0.75f);
+        if (buyButton != null && buyButton.activeSelf) UIMotion.Pop(buyButton.transform, 0.8f, 0.08f);
+        if (isStore) UIMotion.Hop(instantiator.transform, 0.8f);
     }
 
     /// <summary>O que o jogador pode usar: o que já vem liberado mais o que comprou.</summary>
@@ -228,12 +248,14 @@ public class CarrouselComponent : MonoBehaviour
             {
                 carrouselItems[i].manipulateItem(points[i]);
             }
+            carrouselItems[i].Highlight(i == selectedItemIndex, carrouselItems[i] == itemToMove);
         }
 
         if (GetSelectedItem().data.showcaseObj && isStore)
         {
             var i = GetSelectedItem();
             instantiator.instantiate(i.data.showcaseObj);
+            UIMotion.Hop(instantiator.transform, 0.8f);
         }
 
         if (!isStore) Use(GetSelectedItem().data);

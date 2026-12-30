@@ -114,8 +114,8 @@ namespace Gasoline.Combat
             _t = 0f;
             // mesma gravidade em todas as opções de altura: mais alto também fica mais tempo no ar
             float level = _self.IsLocalPlayer ? _config.jumpLevels[GameSettings.JumpPower - 1] : 1f;
-            _seconds = _config.jumpSeconds * Mathf.Sqrt(level);
-            _climb = 4f * _config.jumpHeight * level / _seconds;
+            _seconds = _config.jumpSeconds * Mathf.Sqrt(level) * Gasoline.Proposals.WorldGravity.JumpTime;   // Lua: mais alto e mais demorado
+            _climb = 4f * _config.jumpHeight * level * Gasoline.Proposals.WorldGravity.JumpHeight / _seconds;
             _fall = 2f * _climb / _seconds;
             // na subida e na descida a altura vale em relação à ladeira
             _launchY = Mathf.Clamp(_sphere.linearVelocity.y, -25f, 12f);

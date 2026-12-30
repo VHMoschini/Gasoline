@@ -97,10 +97,61 @@ MonoBehaviour:
   - trackId: cozinha
     displayName: Cozinha Gigante
     sceneName: GS_Map_09_Cozinha
-    description: "Voc\xEA \xE9 um carrinho de brinquedo: ache os atalhos pela pia,
-      pela cadeira e pela torradeira."
+    description: "Voc\xEA \xE9 um carrinho de brinquedo: cuidado com a pata do gato
+      e acerte a mira para entrar nos atalhos."
     preview: {fileID: 21300000, guid: c60bea7505b7eed4ab7758d11879e59b, type: 3}
     signatureEvent: A torradeira arremessa o carro para a prateleira
+    recommendedLaps: 3
+    pointToPoint: 0
+    unlocked: 1
+  - trackId: saopaulo
+    displayName: "S\xE3o Paulo"
+    sceneName: GS_Map_10_SaoPaulo
+    description: "Da Paulista ao Centro, da Ponte Estaiada \xE0 Marginal. Quando
+      o temporal chegar, suba no Minhoc\xE3o."
+    preview: {fileID: 21300000, guid: dfce683a5b934418ca685cf28e8029b9, type: 3}
+    signatureEvent: "Temporal: a avenida alaga e o Minhoc\xE3o abre"
+    recommendedLaps: 3
+    pointToPoint: 0
+    unlocked: 1
+  - trackId: riviera
+    displayName: Riviera
+    sceneName: GS_Map_11_Riviera
+    description: "Do cal\xE7ad\xE3o ao penhasco e de volta pela enseada. Fique de
+      olho no iate: ele vai abrir um atalho."
+    preview: {fileID: 21300000, guid: 87f6f7fb349ef49d0bd10cb8224e3af6, type: 3}
+    signatureEvent: O iate entala no porto e vira rampa
+    recommendedLaps: 2
+    pointToPoint: 0
+    unlocked: 1
+  - trackId: atlantida
+    displayName: "Atl\xE2ntida"
+    sceneName: GS_Map_12_Atlantida
+    description: "Corra na cidade do fundo do mar: g\xEAiseres de bolha, t\xFAnel
+      de vidro e um polvo de mau humor."
+    preview: {fileID: 21300000, guid: 0b96af0b2d7b94de58e89af52a4b1f08, type: 3}
+    signatureEvent: "O polvo quebra o t\xFAnel e o mar entra"
+    recommendedLaps: 3
+    pointToPoint: 0
+    unlocked: 1
+  - trackId: lua
+    displayName: Base na Lua
+    sceneName: GS_Map_13_Lua
+    description: "Tudo flutua: use as lombadas para voar longe e fique de olho no
+      c\xE9u: o meteoro grande abre um caminho por dentro."
+    preview: {fileID: 21300000, guid: 2db20e475ff1d482ebf12bdffbe13221, type: 3}
+    signatureEvent: O meteoro abre uma cratera e muda o caminho
+    recommendedLaps: 3
+    pointToPoint: 0
+    unlocked: 1
+  - trackId: pinball
+    displayName: Pinball Gigante
+    sceneName: GS_Map_14_Pinball
+    description: "A corrida \xE9 dentro da m\xE1quina: quique nos rebatedores, gire
+      as placas e pegue a palheta. A bola de a\xE7o corre solta pela mesa e \xE0s
+      vezes cruza a pista; na \xFAltima volta mais duas quicam fora dela."
+    preview: {fileID: 21300000, guid: 16ddb20755b094d209d2e7dd52fb7e40, type: 3}
+    signatureEvent: "Multibola na \xFAltima volta"
     recommendedLaps: 3
     pointToPoint: 0
     unlocked: 1
